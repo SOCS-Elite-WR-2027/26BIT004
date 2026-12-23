@@ -28,7 +28,7 @@ $env:PATH = "$JdkBin;$BuildTools;$env:PATH"
 if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
 New-Item -ItemType Directory -Force -Path $BuildDir, "$BuildDir\gen", "$BuildDir\classes", "$BuildDir\dex", "$BuildDir\assets\www", $ApkOutDir | Out-Null
 
-# 1. Copy Connecta web app assets into APK assets/www/
+# 1. Copy Connecta web app assets into staging directory
 Copy-Item (Join-Path $Root "index.html") "$BuildDir\assets\www\index.html" -Force
 Copy-Item -Recurse (Join-Path $Root "css") "$BuildDir\assets\www\css" -Force
 Copy-Item -Recurse (Join-Path $Root "js") "$BuildDir\assets\www\js" -Force
@@ -38,13 +38,11 @@ Copy-Item -Recurse (Join-Path $Root "assets") "$BuildDir\assets\www\assets" -For
 $CompiledZip = Join-Path $BuildDir "res.zip"
 & $Aapt2 compile --dir (Join-Path $AndroidDir "res") -o $CompiledZip
 
-# 3. Link resources + manifest + web assets into unsigned base APK
+# 3. Link resources + manifest into base APK (do NOT pass -A on Windows because aapt2 emits '\' in asset paths)
 $UnsignedApk = Join-Path $BuildDir "unsigned.apk"
 & $Aapt2 link `
   -I $AndroidJar `
   --manifest (Join-Path $AndroidDir "AndroidManifest.xml") `
-  -A (Join-Path $BuildDir "assets") `
-  -0 html -0 css -0 js -0 svg `
   -o $UnsignedApk `
   --java (Join-Path $BuildDir "gen") `
   $CompiledZip
@@ -57,11 +55,25 @@ $JavaFiles = Get-ChildItem -Recurse -Filter "*.java" -Path (Join-Path $AndroidDi
 $ClassFiles = Get-ChildItem -Recurse -Filter "*.class" -Path (Join-Path $BuildDir "classes") | ForEach-Object { $_.FullName }
 & $D8 --lib $AndroidJar --output (Join-Path $BuildDir "dex") $ClassFiles
 
-# 6. Add classes.dex to APK (using jar.exe from JDK 17)
-$Jar = Join-Path $JdkBin "jar.exe"
-Push-Location (Join-Path $BuildDir "dex")
-& $Jar uf $UnsignedApk classes.dex
-Pop-Location
+# 6. Pack classes.dex and assets/www/* with strict POSIX forward slashes ('/')
+$PackScript = @'
+import pathlib, sys, zipfile
+
+apk_path = pathlib.Path(sys.argv[1])
+dex_path = pathlib.Path(sys.argv[2])
+assets_root = pathlib.Path(sys.argv[3])
+
+with zipfile.ZipFile(apk_path, "a") as zf:
+    zf.write(dex_path, "classes.dex", compress_type=zipfile.ZIP_DEFLATED)
+    for file_path in sorted(assets_root.rglob("*")):
+        if file_path.is_file():
+            rel = file_path.relative_to(assets_root).as_posix()
+            arcname = f"assets/{rel}"
+            zf.write(file_path, arcname, compress_type=zipfile.ZIP_STORED)
+'@
+$PackScriptPath = Join-Path $BuildDir "pack_apk.py"
+Set-Content -Path $PackScriptPath -Value $PackScript -Encoding UTF8
+& python $PackScriptPath $UnsignedApk (Join-Path $BuildDir "dex\classes.dex") (Join-Path $BuildDir "assets")
 
 # 7. Align APK
 $AlignedApk = Join-Path $BuildDir "aligned.apk"
@@ -87,8 +99,15 @@ if (-not (Test-Path $KeystorePath)) {
   --out $ApkOut `
   $AlignedApk
 
-# 10. Verify signed APK
+# 10. Verify signed APK and assert zero backslashes in ZIP entries
 & $Apksigner verify --verbose --print-certs $ApkOut
+
+$Jar = Join-Path $JdkBin "jar.exe"
+$Entries = & $Jar tf $ApkOut
+$BadEntries = $Entries | Where-Object { $_ -match '\\' }
+if ($BadEntries) {
+  throw "APK contains invalid backslash paths: $($BadEntries -join ', ')"
+}
 
 $Info = Get-Item $ApkOut
 Write-Output "`nSUCCESS: Signed release APK saved at $($Info.FullName) ($($Info.Length) bytes)"

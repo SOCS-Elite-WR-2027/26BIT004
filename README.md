@@ -31,5 +31,5 @@ Student repository - Akshaya T - 26BIT004
 - Run tests: `python tests/verify_connecta.py`
 - Rebuild signed APK: `powershell -ExecutionPolicy Bypass -File scripts/build_apk.ps1`
 - Start local APK server: `python scripts/serve_apk.py`
-- Direct APK path: `apk/Connecta.apk` (`42,122 bytes`, SHA-256 `fc979a13e3afb604deccd676a4f035fd08794fdfc61117ea1af75582e49c446a`)
+- Direct APK path: `apk/Connecta.apk` (`115,843 bytes`, SHA-256 `22416a74d968b91c4650e5cbb09d66d2872ec561ca6f256356058f83fb37726b`)
 
