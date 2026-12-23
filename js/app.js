@@ -8,6 +8,10 @@
   const toastRegion = document.getElementById("toastRegion");
   const registerForm = document.getElementById("registerForm");
   const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
+  const dashLocalitiesCount = document.getElementById("dashLocalitiesCount");
+  const dashVolunteersCount = document.getElementById("dashVolunteersCount");
+  const dashEmailCount = document.getElementById("dashEmailCount");
+  const dashRecentList = document.getElementById("dashRecentList");
   const directoryCountPill = document.getElementById("directoryCountPill");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
@@ -81,6 +85,51 @@
     toast.textContent = message;
     toastRegion.appendChild(toast);
     window.setTimeout(() => toast.remove(), 3500);
+  }
+
+  function renderDashboard(allMembers = null) {
+    if (!window.ConnectaStore) return;
+    const members = allMembers ?? window.ConnectaStore.loadMembers();
+    const localities = new Set(
+      members.map((m) => (m.locality || "").trim().toLowerCase()).filter(Boolean)
+    );
+    const volunteers = members.filter((m) =>
+      ["Volunteer", "Community Lead", "Emergency Contact"].includes(m.role)
+    ).length;
+    const withEmail = members.filter((m) => Boolean((m.email || "").trim())).length;
+
+    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(members.length);
+    if (dashLocalitiesCount) dashLocalitiesCount.textContent = String(localities.size);
+    if (dashVolunteersCount) dashVolunteersCount.textContent = String(volunteers);
+    if (dashEmailCount) dashEmailCount.textContent = String(withEmail);
+
+    if (!dashRecentList) return;
+    if (members.length === 0) {
+      dashRecentList.innerHTML =
+        '<p class="placeholder-note">No members registered yet. Add your first member to see recent activity here.</p>';
+      return;
+    }
+
+    const recent = [...members]
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+      .slice(0, 4);
+
+    dashRecentList.innerHTML = recent
+      .map(
+        (m) => `
+          <div class="recent-item">
+            <div class="recent-item-left">
+              <div class="avatar" style="width:36px;height:36px;font-size:0.84rem;" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
+              <div>
+                <div class="recent-item-name">${escapeHtml(m.fullName)}</div>
+                <div class="recent-item-meta">${escapeHtml(m.locality)} &bull; ${escapeHtml(m.phone)}</div>
+              </div>
+            </div>
+            <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+          </div>
+        `
+      )
+      .join("");
   }
 
   function updateCounts(filteredCount = null, totalCount = null) {
@@ -171,6 +220,7 @@
     const allMembers = window.ConnectaStore.loadMembers();
     const members = sortMembers(getFilteredMembers(allMembers));
     updateCounts(members.length, allMembers.length);
+    renderDashboard(allMembers);
 
     if (allMembers.length === 0) {
       directoryEmpty.hidden = false;

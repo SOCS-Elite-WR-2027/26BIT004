@@ -72,25 +72,59 @@
         <div class="section-head">
           <div>
             <h2 id="dashboardHeading">Community Dashboard</h2>
-            <p class="section-subtitle">Overview of your local community directory and quick actions.</p>
+            <p class="section-subtitle">Real-time snapshot of your local community directory and quick actions.</p>
           </div>
+          <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Register Member</button>
         </div>
-        <div class="grid-cards">
-          <article class="card stat-card">
-            <span class="stat-label">Directory Status</span>
-            <strong class="stat-value">Ready</strong>
-            <p class="stat-meta">Consistent gradient theme active across all screens.</p>
-          </article>
-          <article class="card stat-card">
-            <span class="stat-label">Member Records</span>
+
+        <div class="grid-cards kpi-grid">
+          <article class="card stat-card accent-indigo">
+            <span class="stat-label">Total Members</span>
             <strong class="stat-value" id="dashTotalPlaceholder">0</strong>
-            <p class="stat-meta">Live totals and summaries activate as records are added.</p>
+            <p class="stat-meta">Registered community profiles stored locally.</p>
           </article>
-          <article class="card stat-card">
-            <span class="stat-label">Quick Access</span>
-            <div class="card-actions">
-              <button type="button" class="btn btn-primary btn-sm" data-nav="register">Add Member</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">Open Directory</button>
+          <article class="card stat-card accent-violet">
+            <span class="stat-label">Localities Covered</span>
+            <strong class="stat-value" id="dashLocalitiesCount">0</strong>
+            <p class="stat-meta">Unique wards or neighborhoods represented.</p>
+          </article>
+          <article class="card stat-card accent-teal">
+            <span class="stat-label">Volunteers &amp; Leads</span>
+            <strong class="stat-value" id="dashVolunteersCount">0</strong>
+            <p class="stat-meta">Active helpers, leads, and emergency contacts.</p>
+          </article>
+          <article class="card stat-card accent-emerald">
+            <span class="stat-label">Reachable by Email</span>
+            <strong class="stat-value" id="dashEmailCount">0</strong>
+            <p class="stat-meta">Profiles with an optional email address on file.</p>
+          </article>
+        </div>
+
+        <div class="dashboard-split">
+          <article class="card">
+            <h3 class="card-title">Quick Navigation</h3>
+            <p class="section-subtitle">Jump directly to any major Connecta workflow.</p>
+            <div class="quick-links">
+              <button type="button" class="quick-link-btn" data-nav="register">
+                <strong>Register New Member</strong>
+                <span>Add a neighbor with validated contact details.</span>
+              </button>
+              <button type="button" class="quick-link-btn" data-nav="directory">
+                <strong>Open Full Directory</strong>
+                <span>Browse cards or tables, search, filter, edit, or remove.</span>
+              </button>
+              <button type="button" class="quick-link-btn" data-nav="summary">
+                <strong>View Application Summary</strong>
+                <span>Inspect live role breakdowns and directory health.</span>
+              </button>
+            </div>
+          </article>
+
+          <article class="card">
+            <h3 class="card-title">Recent Additions</h3>
+            <p class="section-subtitle">Latest members added to the community directory.</p>
+            <div id="dashRecentList" class="recent-list">
+              <p class="placeholder-note">No members registered yet. Add your first member to see recent activity here.</p>
             </div>
           </article>
         </div>
