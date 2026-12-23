@@ -310,6 +310,24 @@
     </div>
   </div>
 
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteModal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm card">
+      <div class="modal-head">
+        <h3 id="deleteModalTitle">Confirm Member Removal</h3>
+        <button type="button" class="icon-close" id="btnCloseDeleteModal" aria-label="Close confirmation dialog">&times;</button>
+      </div>
+      <p class="delete-copy">
+        Are you sure you want to permanently remove <strong id="deleteMemberName">this member</strong> from the community directory?
+      </p>
+      <p class="delete-warning">This action cannot be undone.</p>
+      <div class="form-actions">
+        <button type="button" class="btn btn-secondary" id="btnCancelDelete">Cancel</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete Member</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/storage.js"></script>
   <script src="js/app.js"></script>
 </body>

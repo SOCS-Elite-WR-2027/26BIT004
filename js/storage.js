@@ -74,12 +74,23 @@
     return updated;
   }
 
+  function deleteMember(id) {
+    const members = loadMembers();
+    const target = members.find((member) => member.id === id);
+    if (!target) return null;
+
+    const remaining = members.filter((member) => member.id !== id);
+    saveMembers(remaining);
+    return target;
+  }
+
   window.ConnectaStore = {
     STORAGE_KEY,
     loadMembers,
     saveMembers,
     addMember,
     getMemberById,
-    updateMember
+    updateMember,
+    deleteMember
   };
 })();

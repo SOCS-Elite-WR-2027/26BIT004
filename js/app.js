@@ -19,9 +19,15 @@
   const editForm = document.getElementById("editForm");
   const btnCloseEditModal = document.getElementById("btnCloseEditModal");
   const btnCancelEdit = document.getElementById("btnCancelEdit");
+  const deleteModal = document.getElementById("deleteModal");
+  const deleteMemberName = document.getElementById("deleteMemberName");
+  const btnCloseDeleteModal = document.getElementById("btnCloseDeleteModal");
+  const btnCancelDelete = document.getElementById("btnCancelDelete");
+  const btnConfirmDelete = document.getElementById("btnConfirmDelete");
 
   let directoryLayout = "cards";
   let lastAddedId = null;
+  let pendingDeleteId = null;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -118,6 +124,7 @@
             </dl>
             <div class="member-card-actions">
               <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+              <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
             </div>
           </article>
         `
@@ -137,6 +144,7 @@
             <td>
               <div class="row-actions">
                 <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
               </div>
             </td>
           </tr>
@@ -224,6 +232,66 @@
   function closeEditModal() {
     if (!editModal) return;
     editModal.hidden = true;
+  }
+
+  function openDeleteModal(memberId) {
+    if (!deleteModal || !window.ConnectaStore) return;
+    const member = window.ConnectaStore.getMemberById(memberId);
+    if (!member) {
+      showToast("Member record could not be found.", "error");
+      return;
+    }
+
+    pendingDeleteId = member.id;
+    if (deleteMemberName) deleteMemberName.textContent = member.fullName;
+    deleteModal.hidden = false;
+    if (btnCancelDelete) btnCancelDelete.focus();
+  }
+
+  function closeDeleteModal() {
+    if (!deleteModal) return;
+    pendingDeleteId = null;
+    deleteModal.hidden = true;
+  }
+
+  function bindDeleteWorkflow() {
+    const viewDirectory = document.getElementById("view-directory");
+    if (viewDirectory) {
+      viewDirectory.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-action='delete']");
+        if (!btn) return;
+        openDeleteModal(btn.dataset.id);
+      });
+    }
+
+    if (btnCloseDeleteModal) btnCloseDeleteModal.addEventListener("click", closeDeleteModal);
+    if (btnCancelDelete) btnCancelDelete.addEventListener("click", closeDeleteModal);
+
+    if (deleteModal) {
+      deleteModal.addEventListener("click", (event) => {
+        if (event.target === deleteModal) closeDeleteModal();
+      });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && deleteModal && !deleteModal.hidden) {
+        closeDeleteModal();
+      }
+    });
+
+    if (btnConfirmDelete && window.ConnectaStore) {
+      btnConfirmDelete.addEventListener("click", () => {
+        if (!pendingDeleteId) return;
+        const removed = window.ConnectaStore.deleteMember(pendingDeleteId);
+        closeDeleteModal();
+        if (!removed) {
+          showToast("Unable to delete record. Please try again.", "error");
+          return;
+        }
+        renderDirectory();
+        showToast(`${removed.fullName} was removed from the directory.`, "success");
+      });
+    }
   }
 
   function bindEditWorkflow() {
@@ -383,6 +451,7 @@
     bindRegistrationForm();
     bindDirectoryToggle();
     bindEditWorkflow();
+    bindDeleteWorkflow();
     renderDirectory();
   });
 })();
