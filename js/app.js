@@ -64,7 +64,7 @@
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  function setActiveView(viewName) {
+  function setActiveView(viewName, options = {}) {
     const targetId = `view-${viewName}`;
     const targetView = document.getElementById(targetId);
     if (!targetView) return;
@@ -76,13 +76,23 @@
     });
 
     navTriggers.forEach((el) => {
-      if (el.classList.contains("nav-btn")) {
-        el.classList.toggle("is-active", el.dataset.nav === viewName);
+      if (el.classList.contains("nav-btn") || el.classList.contains("bottom-nav-btn")) {
+        const isActive = el.dataset.nav === viewName;
+        el.classList.toggle("is-active", isActive);
+        if (isActive) {
+          el.setAttribute("aria-current", "page");
+        } else {
+          el.removeAttribute("aria-current");
+        }
       }
     });
 
     if (mainNav) mainNav.classList.remove("is-open");
     if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
+
+    if (options.scrollTop) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function showToast(message, type = "info") {
@@ -786,11 +796,18 @@
         const viewName = el.dataset.nav;
         if (!viewName) return;
         event.preventDefault();
-        setActiveView(viewName);
+        setActiveView(viewName, { scrollTop: true });
         if (window.location.hash !== `#${viewName}`) {
-          window.history.replaceState(null, "", `#${viewName}`);
+          window.history.pushState(null, "", `#${viewName}`);
         }
       });
+    });
+
+    window.addEventListener("hashchange", () => {
+      const viewName = window.location.hash.replace("#", "").trim() || "dashboard";
+      if (document.getElementById(`view-${viewName}`)) {
+        setActiveView(viewName, { scrollTop: false });
+      }
     });
 
     if (menuToggle && mainNav) {
