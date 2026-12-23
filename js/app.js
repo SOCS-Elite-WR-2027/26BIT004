@@ -6,6 +6,8 @@
   const mainNav = document.getElementById("mainNav");
   const menuToggle = document.getElementById("menuToggle");
   const toastRegion = document.getElementById("toastRegion");
+  const registerForm = document.getElementById("registerForm");
+  const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
 
   function setActiveView(viewName) {
     const targetId = `view-${viewName}`;
@@ -37,6 +39,90 @@
     window.setTimeout(() => toast.remove(), 3500);
   }
 
+  function updateCounts() {
+    if (!dashTotalPlaceholder || !window.ConnectaStore) return;
+    const total = window.ConnectaStore.loadMembers().length;
+    dashTotalPlaceholder.textContent = String(total);
+  }
+
+  function validateMemberInput(values) {
+    const errors = {};
+    const phoneDigits = (values.phone || "").replace(/\D/g, "");
+
+    if (!values.fullName || values.fullName.trim().length < 2) {
+      errors.fullName = "Please enter the member's full name (at least 2 characters).";
+    }
+    if (!values.phone || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      errors.phone = "Please enter a valid phone number (7 to 15 digits).";
+    }
+    if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
+      errors.email = "Please enter a valid email address.";
+    }
+    if (!values.address || values.address.trim().length < 4) {
+      errors.address = "Please enter a complete street address or house number.";
+    }
+    if (!values.locality || values.locality.trim().length < 2) {
+      errors.locality = "Please enter the locality or ward name.";
+    }
+
+    return errors;
+  }
+
+  function clearFormErrors(form) {
+    form.querySelectorAll(".field-error").forEach((el) => {
+      el.textContent = "";
+    });
+    form.querySelectorAll(".is-invalid").forEach((el) => {
+      el.classList.remove("is-invalid");
+    });
+  }
+
+  function showFormErrors(form, errors) {
+    Object.entries(errors).forEach(([field, message]) => {
+      const errorEl = form.querySelector(`#err-${field}`);
+      const inputEl = form.querySelector(`[name="${field}"]`);
+      if (errorEl) errorEl.textContent = message;
+      if (inputEl) inputEl.classList.add("is-invalid");
+    });
+  }
+
+  function bindRegistrationForm() {
+    if (!registerForm || !window.ConnectaStore) return;
+
+    registerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearFormErrors(registerForm);
+
+      const formData = new FormData(registerForm);
+      const values = {
+        fullName: String(formData.get("fullName") || ""),
+        phone: String(formData.get("phone") || ""),
+        email: String(formData.get("email") || ""),
+        role: String(formData.get("role") || "Resident"),
+        address: String(formData.get("address") || ""),
+        locality: String(formData.get("locality") || ""),
+        skills: String(formData.get("skills") || ""),
+        notes: String(formData.get("notes") || "")
+      };
+
+      const errors = validateMemberInput(values);
+      if (Object.keys(errors).length > 0) {
+        showFormErrors(registerForm, errors);
+        showToast("Please fix the highlighted fields before saving.", "error");
+        return;
+      }
+
+      const saved = window.ConnectaStore.addMember(values);
+      registerForm.reset();
+      updateCounts();
+      showToast(`${saved.fullName} has been registered in Connecta!`, "success");
+    });
+
+    registerForm.addEventListener("reset", () => {
+      window.setTimeout(() => clearFormErrors(registerForm), 0);
+    });
+  }
+
   function bindNavigation() {
     navTriggers.forEach((el) => {
       el.addEventListener("click", (event) => {
@@ -65,7 +151,11 @@
     }
   }
 
-  window.ConnectaUI = { setActiveView, showToast };
+  window.ConnectaUI = { setActiveView, showToast, updateCounts, validateMemberInput };
 
-  document.addEventListener("DOMContentLoaded", bindNavigation);
+  document.addEventListener("DOMContentLoaded", () => {
+    bindNavigation();
+    bindRegistrationForm();
+    updateCounts();
+  });
 })();
