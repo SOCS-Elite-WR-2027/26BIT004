@@ -53,6 +53,7 @@
           <button type="button" class="nav-btn" data-nav="howitworks">How It Works</button>
           <button type="button" class="nav-btn" data-nav="help">Help</button>
           <button type="button" class="nav-btn" data-nav="summary">Summary</button>
+          <button type="button" class="nav-btn nav-btn-admin" id="navAdminBtn" data-nav="register" hidden>Admin</button>
           <button type="button" class="nav-btn nav-btn-auth" id="btnLogout" hidden>Logout</button>
         </nav>
       </div>
@@ -296,7 +297,6 @@
           <div class="head-actions">
             <button type="button" class="btn btn-secondary btn-sm" data-nav="howitworks">How It Works</button>
             <button type="button" class="btn btn-secondary btn-sm" data-nav="help">Help &amp; Support</button>
-            <button type="button" class="btn btn-secondary btn-sm" data-nav="register">+ Add Member</button>
             <button type="button" class="btn btn-primary btn-sm" data-nav="complaints">+ Report Problem</button>
           </div>
         </div>
@@ -333,38 +333,71 @@
 
         <div class="grid-cards kpi-grid">
           <article class="card stat-card accent-indigo">
-            <span class="stat-label">Total Members</span>
-            <strong class="stat-value" id="dashTotalPlaceholder">0</strong>
-            <p class="stat-meta">Registered residents in Senjerimalai.</p>
-          </article>
-          <article class="card stat-card accent-violet">
-            <span class="stat-label">Apartments</span>
-            <strong class="stat-value" id="dashApartmentsCount">0</strong>
-            <p class="stat-meta">Separate apartment resident records.</p>
-          </article>
-          <article class="card stat-card accent-teal">
-            <span class="stat-label">Individual Houses</span>
-            <strong class="stat-value" id="dashHousesCount">0</strong>
-            <p class="stat-meta">Separate house resident records.</p>
+            <span class="stat-label">Apartment Sales</span>
+            <strong class="stat-value" id="dashSoldCount">19 / 30</strong>
+            <p class="stat-meta" id="dashSoldMeta">3 buildings &bull; 19 sold flats</p>
           </article>
           <article class="card stat-card accent-amber">
+            <span class="stat-label">Vacant Flats</span>
+            <strong class="stat-value" id="dashVacantCount">11</strong>
+            <p class="stat-meta" id="dashVacantMeta">B1: 3 &bull; B2: 2 &bull; B3: 6 unsold</p>
+          </article>
+          <article class="card stat-card accent-teal">
+            <span class="stat-label">Rental Occupancy</span>
+            <strong class="stat-value" id="dashRentalOccupied">3 / 6</strong>
+            <p class="stat-meta" id="dashRentalMeta">3 occupied &bull; 3 available</p>
+          </article>
+          <article class="card stat-card accent-violet">
+            <span class="stat-label">Service Providers</span>
+            <strong class="stat-value" id="dashProvidersTotal">0 / 36</strong>
+            <p class="stat-meta" id="dashProvidersMeta">Admin-verified provider slots filled</p>
+          </article>
+          <article class="card stat-card accent-rose">
             <span class="stat-label">Open Complaints</span>
             <strong class="stat-value" id="dashOpenComplaintsCount">0</strong>
             <p class="stat-meta">Active issues awaiting resolution.</p>
           </article>
           <article class="card stat-card accent-emerald">
-            <span class="stat-label">Volunteers &amp; Owners</span>
-            <strong class="stat-value" id="dashVolunteersCount">0</strong>
-            <p class="stat-meta">Owners, coordinators, leads &amp; helpers.</p>
-          </article>
-          <article class="card stat-card accent-rose">
             <span class="stat-label">Unread Alerts</span>
             <strong class="stat-value" id="dashUnreadAlertsCount">0</strong>
             <p class="stat-meta">Announcements &amp; issue notifications.</p>
           </article>
         </div>
 
+        <!-- Visual Charts Row -->
+        <div class="charts-grid">
+          <article class="card chart-card">
+            <h3 class="card-title">Apartment Sales (3 Buildings)</h3>
+            <p class="section-subtitle">30 total flats &bull; Sold vs Unsold breakdown</p>
+            <div class="donut-row">
+              <div id="chartAptDonut" class="donut-wrap" aria-label="Apartment sales donut chart"></div>
+              <div id="chartAptLegend" class="chart-legend"></div>
+            </div>
+            <div id="chartBuildingsBars" class="bar-list"></div>
+          </article>
+
+          <article class="card chart-card">
+            <h3 class="card-title">Rental Building Occupancy</h3>
+            <p class="section-subtitle">6 rental houses &bull; Occupied vs Available</p>
+            <div class="donut-row">
+              <div id="chartRentalDonut" class="donut-wrap" aria-label="Rental occupancy donut chart"></div>
+              <div id="chartRentalLegend" class="chart-legend"></div>
+            </div>
+            <div id="chartRentalStatusBars" class="bar-list"></div>
+          </article>
+
+          <article class="card chart-card chart-card-wide">
+            <h3 class="card-title">Service Provider Directory Statistics (36 Slots)</h3>
+            <p class="section-subtitle">Configured real contacts vs total slots by category</p>
+            <div id="chartProviderBars" class="bar-list"></div>
+          </article>
+        </div>
+
         <!-- Hidden legacy counters retained for smooth compatibility -->
+        <span id="dashTotalPlaceholder" hidden>0</span>
+        <span id="dashApartmentsCount" hidden>0</span>
+        <span id="dashHousesCount" hidden>0</span>
+        <span id="dashVolunteersCount" hidden>0</span>
         <span id="dashLocalitiesCount" hidden>1</span>
         <span id="dashEmailCount" hidden>0</span>
 
@@ -378,20 +411,16 @@
                 <span>Plumbing, electrical, water supply, cleaning, or maintenance.</span>
               </button>
               <button type="button" class="quick-link-btn" data-nav="directory">
-                <strong>Community Directory</strong>
-                <span>Separate Apartment &amp; Individual House records in Senjerimalai.</span>
+                <strong>Apartments, Rentals &amp; Directory</strong>
+                <span>3 apartment buildings (30 flats), 6 rental houses &amp; residents.</span>
               </button>
               <button type="button" class="quick-link-btn" data-nav="contacts">
-                <strong>Call Owners, Providers &amp; 112</strong>
-                <span>Direct calling for plumbers, electricians, owners &amp; emergencies.</span>
+                <strong>Call Service Providers &amp; 112</strong>
+                <span>Call verified service providers or Emergency 112 only.</span>
               </button>
               <button type="button" class="quick-link-btn" data-nav="alerts">
                 <strong>Announcements &amp; Notifications</strong>
                 <span>Read community updates and issue progress alerts.</span>
-              </button>
-              <button type="button" class="quick-link-btn" data-nav="register">
-                <strong>Add New Resident Record</strong>
-                <span>Register another Apartment or Individual House member.</span>
               </button>
               <button type="button" class="quick-link-btn" data-nav="howitworks">
                 <strong>How It Works (App Guide)</strong>
@@ -399,7 +428,7 @@
               </button>
               <button type="button" class="quick-link-btn" data-nav="help">
                 <strong>Help &amp; Support</strong>
-                <span>Owners, coordinators, service providers &amp; emergency 112.</span>
+                <span>Service provider contacts, privacy policy &amp; emergency 112.</span>
               </button>
             </div>
           </article>
@@ -587,29 +616,61 @@
             </p>
           </div>
           <div class="head-actions">
-            <div class="view-toggle" role="group" aria-label="Directory layout">
+            <span class="access-badge" id="dirAccessBadge">View-Only Access</span>
+            <div class="view-toggle" role="group" aria-label="Directory layout" id="dirLayoutToggle">
               <button type="button" class="toggle-btn is-active" id="btnViewCards" data-layout="cards">Cards</button>
               <button type="button" class="toggle-btn" id="btnViewTable" data-layout="table">Table</button>
             </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="btnTogglePrivacy" aria-pressed="false">Mask Contacts</button>
-            <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Add Member</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnTogglePrivacy" aria-pressed="false" hidden>Mask Contacts</button>
           </div>
         </div>
 
-        <!-- Separate Apartment / Individual House Segment Tabs -->
-        <div class="segment-tabs" role="tablist" aria-label="Filter by property type">
-          <button type="button" class="segment-btn is-active" data-prop-filter="ALL" role="tab" aria-selected="true">
-            All Senjerimalai <span class="seg-count" id="segCountAll">0</span>
+        <!-- Primary Directory Tabs: Apartments (30) / Rental Building (6) / Residents -->
+        <div class="segment-tabs" role="tablist" aria-label="Residential directory sections">
+          <button type="button" class="segment-btn is-active" data-prop-filter="apartments30" role="tab" aria-selected="true">
+            Apartment Buildings <span class="seg-count" id="segCountApt30">30</span>
+          </button>
+          <button type="button" class="segment-btn" data-prop-filter="rentals6" role="tab" aria-selected="false">
+            Rental Building <span class="seg-count" id="segCountRental6">6</span>
+          </button>
+          <button type="button" class="segment-btn" data-prop-filter="ALL" role="tab" aria-selected="false">
+            All Residents <span class="seg-count" id="segCountAll">0</span>
           </button>
           <button type="button" class="segment-btn" data-prop-filter="apartment" role="tab" aria-selected="false">
-            Apartments <span class="seg-count" id="segCountApartment">0</span>
+            Apt Residents <span class="seg-count" id="segCountApartment">0</span>
           </button>
           <button type="button" class="segment-btn" data-prop-filter="house" role="tab" aria-selected="false">
             Individual Houses <span class="seg-count" id="segCountHouse">0</span>
           </button>
         </div>
 
-        <div class="card search-toolbar">
+        <!-- Apartment Buildings Section (3 Buildings x 10 Flats = 30 Total) -->
+        <div id="apartmentsSection">
+          <div class="card building-summary-bar">
+            <div class="building-pills" id="buildingFilterPills">
+              <button type="button" class="toggle-btn is-active" data-bldg-filter="ALL">All (30)</button>
+              <button type="button" class="toggle-btn" data-bldg-filter="1">Building 1 (7/10)</button>
+              <button type="button" class="toggle-btn" data-bldg-filter="2">Building 2 (8/10)</button>
+              <button type="button" class="toggle-btn" data-bldg-filter="3">Building 3 (4/10)</button>
+            </div>
+            <div class="building-stats-inline" id="aptSummaryInline">19 Sold &bull; 11 Unsold</div>
+          </div>
+          <div id="apartmentsGrid" class="units-grid"></div>
+        </div>
+
+        <!-- Rental Building Section (6 Houses: 3 Occupied, 3 Available) -->
+        <div id="rentalsSection" hidden>
+          <div class="card building-summary-bar">
+            <div>
+              <strong>Rental Building – Senjerimalai</strong>
+              <span class="section-subtitle">Separate rental houses (personal tenant phone numbers are hidden from residents)</span>
+            </div>
+            <div class="building-stats-inline" id="rentalSummaryInline">3 Occupied &bull; 3 Available</div>
+          </div>
+          <div id="rentalsGrid" class="units-grid"></div>
+        </div>
+
+        <div class="card search-toolbar" id="membersToolbar" hidden>
           <div class="search-field">
             <label for="searchInput" class="sr-only">Search community members</label>
             <input
@@ -654,10 +715,9 @@
           <button type="button" class="btn btn-secondary btn-sm" id="btnClearSearch">Clear</button>
         </div>
 
-        <div id="directoryEmpty" class="card empty-state">
-          <h3>No community members yet</h3>
-          <p>Register your first Senjerimalai resident under Apartment or Individual House.</p>
-          <button type="button" class="btn btn-primary btn-sm" data-nav="register">Add First Member</button>
+        <div id="directoryEmpty" class="card empty-state" hidden>
+          <h3>No community member records yet</h3>
+          <p>Only admins can add, edit, or delete residential directory records.</p>
         </div>
 
         <div id="directoryNoResults" class="card empty-state" hidden>
@@ -675,7 +735,7 @@
                 <th>Name</th>
                 <th>Type &amp; Unit</th>
                 <th>Role</th>
-                <th>Phone</th>
+                <th>Contact</th>
                 <th>Owner / Coordinator</th>
                 <th>Address</th>
                 <th>Actions</th>
@@ -852,14 +912,14 @@
         <div id="complaintsList" class="complaints-list" hidden></div>
       </section>
 
-      <!-- Direct Contacts, Service Providers & Emergency 112 (Steps 8, 9, 11) -->
+      <!-- Call Portal: Service Providers & Emergency 112 ONLY -->
       <section id="view-contacts" class="view" aria-labelledby="contactsHeading" hidden>
         <div class="section-head">
           <div>
-            <h2 id="contactsHeading">Contacts, Service Providers &amp; Emergency</h2>
-            <p class="section-subtitle">One-tap direct calling for emergency services (112), owners, coordinators, plumbers &amp; electricians.</p>
+            <h2 id="contactsHeading">Service Provider Call Portal &amp; Emergency</h2>
+            <p class="section-subtitle">Direct calling for service providers and emergency services (112) only. Personal phone numbers of owners and rental residents are kept private.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="btnAddProvider">+ Add Service Provider</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddProvider" hidden>+ Add Service Provider</button>
         </div>
 
         <!-- Emergency Assistance 112 Panel -->
@@ -875,40 +935,34 @@
           <div id="emergencyGrid" class="emergency-grid"></div>
         </article>
 
-        <!-- Apartment Owners & Local Coordinators -->
-        <article class="card section-card">
-          <div class="card-head-inline">
-            <div>
-              <h3 class="card-title">Apartment Owners &amp; Local Coordinators</h3>
-              <p class="section-subtitle">Synced automatically from registered Senjerimalai community records.</p>
-            </div>
-          </div>
-          <div id="ownersContactsList" class="contacts-grid">
-            <p class="placeholder-note">No owners or coordinators registered yet. Add one in Register or Directory.</p>
-          </div>
-        </article>
+        <div class="card privacy-notice">
+          <strong>Privacy Protection Active:</strong> The Call Portal connects residents exclusively with <strong>Service Providers</strong> and <strong>Emergency Helplines (112)</strong>. Personal phone numbers and calling options for apartment owners and rental residents are hidden.
+        </div>
 
-        <!-- Local Service Providers -->
+        <!-- Local Service Providers (Exact 36-Slot Quota) -->
         <article class="card section-card">
           <div class="card-head-inline">
             <div>
-              <h3 class="card-title">Local Service Providers</h3>
-              <p class="section-subtitle">Plumbers, electricians, water supply, cleaning &amp; maintenance technicians (editable sample entries included).</p>
+              <h3 class="card-title">Local Service Providers (36 Slots)</h3>
+              <p class="section-subtitle">Plumbing (2) &bull; Electrical (5) &bull; Water Supply (4) &bull; Cleaning (10) &bull; Security (6) &bull; Carpentry (4) &bull; Maintenance (5)</p>
             </div>
             <select id="providerCategoryFilter" class="inline-select" aria-label="Filter service providers by category">
-              <option value="ALL">All Categories</option>
-              <option value="Plumbing">Plumbing</option>
-              <option value="Electrical">Electrical</option>
-              <option value="Carpentry">Carpentry</option>
-              <option value="Water Supply">Water Supply</option>
-              <option value="Cleaning">Cleaning</option>
-              <option value="Security">Security</option>
-              <option value="Maintenance">Maintenance</option>
+              <option value="ALL">All Categories (36)</option>
+              <option value="Plumbing">Plumbing (2)</option>
+              <option value="Electrical">Electrical (5)</option>
+              <option value="Water Supply">Water Supply (4)</option>
+              <option value="Cleaning">Cleaning (10)</option>
+              <option value="Security">Security (6)</option>
+              <option value="Carpentry">Carpentry (4)</option>
+              <option value="Maintenance">Maintenance (5)</option>
               <option value="Other">Other</option>
             </select>
           </div>
           <div id="providersList" class="contacts-grid"></div>
         </article>
+
+        <!-- Hidden legacy container kept for safe JS reference -->
+        <div id="ownersContactsList" hidden></div>
       </section>
 
       <!-- Announcements & Notifications View (Step 11) -->
@@ -1091,13 +1145,16 @@
 
         <div class="dashboard-split">
           <article class="card">
-            <h3 class="card-title">Owners &amp; Local Coordinators</h3>
-            <p class="section-subtitle">Tap Call to reach apartment owners or Senjerimalai coordinators.</p>
+            <h3 class="card-title">Privacy &amp; Owner Coordination</h3>
+            <p class="section-subtitle">Personal phone numbers of apartment owners and rental residents are never shared publicly.</p>
+            <div class="privacy-notice">
+              To reach your apartment owner or local coordinator, submit a complaint inside the <strong>Issues</strong> portal — they are notified inside the app automatically.
+            </div>
             <div id="helpOwnersList" class="contacts-grid"></div>
           </article>
           <article class="card">
             <h3 class="card-title">Local Service Providers</h3>
-            <p class="section-subtitle">Plumbers, electricians, carpenters, water, cleaning &amp; security.</p>
+            <p class="section-subtitle">Direct calling for configured plumbers, electricians, water, cleaning, security, carpentry &amp; maintenance providers.</p>
             <div id="helpProvidersList" class="contacts-grid"></div>
           </article>
         </div>
@@ -1449,9 +1506,25 @@
             <small class="field-error" id="prov-err-contactPerson"></small>
           </div>
           <div class="form-group">
-            <label for="provPhone">Phone Number <span class="req">*</span></label>
-            <input type="tel" id="provPhone" name="phone" placeholder="e.g., +91 98422 00101" required>
+            <label for="provPhone">Phone Number</label>
+            <input type="tel" id="provPhone" name="phone" placeholder="Enter real phone number">
             <small class="field-error" id="prov-err-phone"></small>
+          </div>
+          <div class="form-group">
+            <label for="provRating">Star Rating (out of 5)</label>
+            <select id="provRating" name="rating">
+              <option value="">Not rated yet</option>
+              <option value="5">5.0 ★</option>
+              <option value="4.5">4.5 ★</option>
+              <option value="4">4.0 ★</option>
+              <option value="3.5">3.5 ★</option>
+              <option value="3">3.0 ★</option>
+              <option value="2.5">2.5 ★</option>
+              <option value="2">2.0 ★</option>
+              <option value="1.5">1.5 ★</option>
+              <option value="1">1.0 ★</option>
+              <option value="0.5">0.5 ★</option>
+            </select>
           </div>
           <div class="form-group">
             <label for="provAvailability">Availability</label>
@@ -1509,6 +1582,114 @@
         <button type="button" class="btn btn-secondary btn-sm" id="btnTutorialPrev">Back</button>
         <button type="button" class="btn btn-primary btn-sm" id="btnTutorialNext">Next</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin: Edit Apartment Flat Modal -->
+  <div id="apartmentModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="aptModalTitle" hidden>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="aptModalTitle">Edit Apartment Flat</h3>
+        <button type="button" class="icon-close" id="btnCloseAptModal" aria-label="Close flat dialog">&times;</button>
+      </div>
+      <form id="apartmentForm" novalidate>
+        <input type="hidden" id="aptId" name="id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="aptFlatNumber">Flat Number</label>
+            <input type="text" id="aptFlatNumber" name="flatNumber" required>
+          </div>
+          <div class="form-group">
+            <label for="aptFloor">Floor</label>
+            <input type="text" id="aptFloor" name="floor" required>
+          </div>
+          <div class="form-group">
+            <label for="aptStatus">Sale Status</label>
+            <select id="aptStatus" name="status">
+              <option value="Sold">Sold</option>
+              <option value="Unsold">Unsold</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="aptOwnerName">Owner Name (Real)</label>
+            <input type="text" id="aptOwnerName" name="ownerName" placeholder="Enter real owner name">
+          </div>
+          <div class="form-group">
+            <label for="aptOwnerPhone">Owner Phone (Admin Only – Hidden)</label>
+            <input type="tel" id="aptOwnerPhone" name="ownerPhone" placeholder="Hidden from residents">
+          </div>
+          <div class="form-group">
+            <label for="aptOwnerEmail">Owner Email</label>
+            <input type="email" id="aptOwnerEmail" name="ownerEmail" placeholder="Optional">
+          </div>
+          <div class="form-group form-group-full">
+            <label for="aptNotes">Notes</label>
+            <textarea id="aptNotes" name="notes" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Flat Details</button>
+          <button type="button" class="btn btn-secondary" id="btnCancelApt">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin: Edit Rental House Modal -->
+  <div id="rentalModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="rentalModalTitle" hidden>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="rentalModalTitle">Edit Rental House</h3>
+        <button type="button" class="icon-close" id="btnCloseRentalModal" aria-label="Close rental dialog">&times;</button>
+      </div>
+      <form id="rentalForm" novalidate>
+        <input type="hidden" id="rntId" name="id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="rntHouseNumber">House Number</label>
+            <input type="text" id="rntHouseNumber" name="houseNumber" required>
+          </div>
+          <div class="form-group">
+            <label for="rntFloor">Floor</label>
+            <input type="text" id="rntFloor" name="floor" required>
+          </div>
+          <div class="form-group">
+            <label for="rntStatus">Occupancy Status</label>
+            <select id="rntStatus" name="status">
+              <option value="Occupied">Occupied</option>
+              <option value="Available">Available</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="rntFamilyName">Family Name (Real)</label>
+            <input type="text" id="rntFamilyName" name="familyName" placeholder="Enter rented family name">
+          </div>
+          <div class="form-group">
+            <label for="rntMembersCount">Family Members Count</label>
+            <input type="text" id="rntMembersCount" name="membersCount" placeholder="e.g., 4">
+          </div>
+          <div class="form-group">
+            <label for="rntPhone">Tenant Phone (Admin Only – Hidden)</label>
+            <input type="tel" id="rntPhone" name="phone" placeholder="Hidden from residents">
+          </div>
+          <div class="form-group">
+            <label for="rntLeaseStart">Lease Start Date</label>
+            <input type="text" id="rntLeaseStart" name="leaseStart" placeholder="e.g., Jan 2026">
+          </div>
+          <div class="form-group">
+            <label for="rntMonthlyRent">Monthly Rent</label>
+            <input type="text" id="rntMonthlyRent" name="monthlyRent" placeholder="Optional">
+          </div>
+          <div class="form-group form-group-full">
+            <label for="rntNotes">Notes</label>
+            <textarea id="rntNotes" name="notes" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Rental Details</button>
+          <button type="button" class="btn btn-secondary" id="btnCancelRental">Cancel</button>
+        </div>
+      </form>
     </div>
   </div>
 

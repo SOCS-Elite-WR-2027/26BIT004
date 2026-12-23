@@ -25,6 +25,7 @@
   const menuToggle = document.getElementById("menuToggle");
   const toastRegion = document.getElementById("toastRegion");
   const btnLogout = document.getElementById("btnLogout");
+  const navAdminBtn = document.getElementById("navAdminBtn");
   const navOpenComplaintsBadge = document.getElementById("navOpenComplaintsBadge");
   const navUnreadBadge = document.getElementById("navUnreadBadge");
 
@@ -54,6 +55,21 @@
   const residentRoleBadge = document.getElementById("residentRoleBadge");
   const residentAddressMeta = document.getElementById("residentAddressMeta");
   const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
+  const dashSoldCount = document.getElementById("dashSoldCount");
+  const dashSoldMeta = document.getElementById("dashSoldMeta");
+  const dashVacantCount = document.getElementById("dashVacantCount");
+  const dashVacantMeta = document.getElementById("dashVacantMeta");
+  const dashRentalOccupied = document.getElementById("dashRentalOccupied");
+  const dashRentalMeta = document.getElementById("dashRentalMeta");
+  const dashProvidersTotal = document.getElementById("dashProvidersTotal");
+  const dashProvidersMeta = document.getElementById("dashProvidersMeta");
+  const chartAptDonut = document.getElementById("chartAptDonut");
+  const chartAptLegend = document.getElementById("chartAptLegend");
+  const chartBuildingsBars = document.getElementById("chartBuildingsBars");
+  const chartRentalDonut = document.getElementById("chartRentalDonut");
+  const chartRentalLegend = document.getElementById("chartRentalLegend");
+  const chartRentalStatusBars = document.getElementById("chartRentalStatusBars");
+  const chartProviderBars = document.getElementById("chartProviderBars");
   const dashApartmentsCount = document.getElementById("dashApartmentsCount");
   const dashHousesCount = document.getElementById("dashHousesCount");
   const dashOpenComplaintsCount = document.getElementById("dashOpenComplaintsCount");
@@ -79,9 +95,21 @@
 
   // Directory
   const directoryCountPill = document.getElementById("directoryCountPill");
+  const dirAccessBadge = document.getElementById("dirAccessBadge");
+  const dirLayoutToggle = document.getElementById("dirLayoutToggle");
+  const segCountApt30 = document.getElementById("segCountApt30");
+  const segCountRental6 = document.getElementById("segCountRental6");
   const segCountAll = document.getElementById("segCountAll");
   const segCountApartment = document.getElementById("segCountApartment");
   const segCountHouse = document.getElementById("segCountHouse");
+  const apartmentsSection = document.getElementById("apartmentsSection");
+  const buildingFilterPills = document.getElementById("buildingFilterPills");
+  const aptSummaryInline = document.getElementById("aptSummaryInline");
+  const apartmentsGrid = document.getElementById("apartmentsGrid");
+  const rentalsSection = document.getElementById("rentalsSection");
+  const rentalSummaryInline = document.getElementById("rentalSummaryInline");
+  const rentalsGrid = document.getElementById("rentalsGrid");
+  const membersToolbar = document.getElementById("membersToolbar");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
   const noResultsMessage = document.getElementById("noResultsMessage");
@@ -207,9 +235,20 @@
   const btnCancelDelete = document.getElementById("btnCancelDelete");
   const btnConfirmDelete = document.getElementById("btnConfirmDelete");
 
+  const apartmentModal = document.getElementById("apartmentModal");
+  const apartmentForm = document.getElementById("apartmentForm");
+  const btnCloseAptModal = document.getElementById("btnCloseAptModal");
+  const btnCancelApt = document.getElementById("btnCancelApt");
+
+  const rentalModal = document.getElementById("rentalModal");
+  const rentalForm = document.getElementById("rentalForm");
+  const btnCloseRentalModal = document.getElementById("btnCloseRentalModal");
+  const btnCancelRental = document.getElementById("btnCancelRental");
+
   /* ---------------- UI State ---------------- */
   let directoryLayout = "cards";
-  let propertyFilter = "ALL";
+  let propertyFilter = "apartments30";
+  let buildingFilter = "ALL";
   let complaintPropFilter = "ALL";
   let lastAddedId = null;
   let maskContacts = false;
@@ -329,12 +368,19 @@
   function syncAuthChrome() {
     const user = Store ? Store.getCurrentResident() : null;
     const signedIn = Boolean(user);
+    const admin = signedIn && Store.isAdmin(user);
 
     if (mainNav) mainNav.hidden = !signedIn;
     if (bottomNav) bottomNav.hidden = !signedIn;
-    if (heroBanner) heroBanner.hidden = !signedIn;
     if (btnLogout) btnLogout.hidden = !signedIn;
     if (menuToggle) menuToggle.hidden = !signedIn;
+    if (navAdminBtn) navAdminBtn.hidden = !admin;
+    if (btnAddProvider) btnAddProvider.hidden = !admin;
+    if (btnTogglePrivacy) btnTogglePrivacy.hidden = !admin;
+    if (dirAccessBadge) {
+      dirAccessBadge.textContent = admin ? "Admin Edit Access" : "View-Only Resident Access";
+      dirAccessBadge.classList.toggle("is-admin", admin);
+    }
 
     if (residentProfileBanner) {
       residentProfileBanner.hidden = !signedIn;
@@ -362,7 +408,11 @@
 
   function setActiveView(viewName, options = {}) {
     const user = Store ? Store.getCurrentResident() : null;
-    const targetName = !user && viewName !== "auth" ? "auth" : viewName;
+    let targetName = !user && viewName !== "auth" ? "auth" : viewName;
+    if (user && targetName === "register" && !Store.isAdmin(user)) {
+      showToast("Only admins can add member records.", "error");
+      targetName = "dashboard";
+    }
     const targetId = `view-${targetName}`;
     const targetView = document.getElementById(targetId);
     if (!targetView) return;
@@ -766,10 +816,148 @@
       .join("");
   }
 
+  function renderDonutChart(donutEl, legendEl, segments, centerValue, centerLabel) {
+    if (!donutEl) return;
+    const total = segments.reduce((s, x) => s + x.value, 0) || 1;
+    const r = 46;
+    const circ = 2 * Math.PI * r;
+    let offset = 0;
+    const circles = segments
+      .map((seg) => {
+        const dash = (seg.value / total) * circ;
+        const html = `<circle cx="64" cy="64" r="${r}" fill="none" stroke="${seg.color}" stroke-width="18" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" />`;
+        offset += dash;
+        return html;
+      })
+      .join("");
+    donutEl.innerHTML = `
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+        <circle cx="64" cy="64" r="${r}" fill="none" stroke="#e2e8f0" stroke-width="18" />
+        ${circles}
+      </svg>
+      <div class="donut-center">
+        <strong>${escapeHtml(centerValue)}</strong>
+        <span>${escapeHtml(centerLabel)}</span>
+      </div>
+    `;
+    if (legendEl) {
+      legendEl.innerHTML = segments
+        .map(
+          (seg) => `
+            <div class="legend-item">
+              <span class="legend-dot" style="background:${seg.color}"></span>
+              <span><strong>${seg.value}</strong> ${escapeHtml(seg.label)} (${Math.round((seg.value / total) * 100)}%)</span>
+            </div>
+          `
+        )
+        .join("");
+    }
+  }
+
   function renderDashboard(allMembers = null, allComplaints = null) {
     if (!Store) return;
     const members = allMembers ?? Store.loadMembers();
     const complaints = allComplaints ?? Store.loadComplaints();
+    const apartments = Store.loadApartments();
+    const rentals = Store.loadRentals();
+    const providers = Store.loadProviders();
+
+    // Apartment Stats (3 Buildings x 10 Flats = 30 Total)
+    const soldTotal = apartments.filter((f) => f.status === "Sold").length;
+    const unsoldTotal = apartments.length - soldTotal;
+    const bStats = [1, 2, 3].map((num) => {
+      const bf = apartments.filter((f) => f.buildingNumber === num);
+      const s = bf.filter((f) => f.status === "Sold").length;
+      return { num, total: bf.length, sold: s, unsold: bf.length - s };
+    });
+
+    if (dashSoldCount) dashSoldCount.textContent = `${soldTotal} / ${apartments.length}`;
+    if (dashSoldMeta) dashSoldMeta.textContent = `3 buildings • ${Math.round((soldTotal / Math.max(1, apartments.length)) * 100)}% sold`;
+    if (dashVacantCount) dashVacantCount.textContent = String(unsoldTotal);
+    if (dashVacantMeta) dashVacantMeta.textContent = bStats.map((b) => `B${b.num}: ${b.unsold}`).join(" • ") + " unsold";
+
+    // Rental Stats (6 Houses)
+    const rOccupied = rentals.filter((r) => r.status === "Occupied").length;
+    const rAvail = rentals.length - rOccupied;
+    if (dashRentalOccupied) dashRentalOccupied.textContent = `${rOccupied} / ${rentals.length}`;
+    if (dashRentalMeta) dashRentalMeta.textContent = `${rOccupied} occupied • ${rAvail} available`;
+
+    // Provider Stats (36 Quota Slots)
+    const provFilled = providers.filter((p) => Boolean((p.name || "").trim() || (p.phone || "").trim())).length;
+    if (dashProvidersTotal) dashProvidersTotal.textContent = `${provFilled} / ${providers.length}`;
+    if (dashProvidersMeta) dashProvidersMeta.textContent = provFilled === 0 ? "Awaiting real admin entries" : `${provFilled} real contacts added`;
+
+    // Charts
+    renderDonutChart(
+      chartAptDonut,
+      chartAptLegend,
+      [
+        { label: "Sold Flats", value: soldTotal, color: "#4f46e5" },
+        { label: "Unsold Flats", value: unsoldTotal, color: "#f59e0b" }
+      ],
+      `${Math.round((soldTotal / Math.max(1, apartments.length)) * 100)}%`,
+      "Sold"
+    );
+    if (chartBuildingsBars) {
+      chartBuildingsBars.innerHTML = bStats
+        .map((b) => {
+          const pct = Math.round((b.sold / Math.max(1, b.total)) * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-meta">
+                <span>Building ${b.num} (${b.sold} sold, ${b.unsold} unsold)</span>
+                <span>${b.sold}/${b.total}</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    renderDonutChart(
+      chartRentalDonut,
+      chartRentalLegend,
+      [
+        { label: "Occupied", value: rOccupied, color: "#0d9488" },
+        { label: "Available", value: rAvail, color: "#10b981" }
+      ],
+      `${rOccupied}/${rentals.length}`,
+      "Occupied"
+    );
+    if (chartRentalStatusBars) {
+      chartRentalStatusBars.innerHTML = [
+        { label: "Occupied Rental Houses", count: rOccupied, total: rentals.length },
+        { label: "Available Rental Houses", count: rAvail, total: rentals.length }
+      ]
+        .map((item) => {
+          const pct = Math.round((item.count / Math.max(1, item.total)) * 100);
+          return `
+            <div class="bar-row">
+              <div class="bar-meta"><span>${item.label}</span><span>${item.count} (${pct}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    if (chartProviderBars) {
+      chartProviderBars.innerHTML = Store.PROVIDER_QUOTAS.map(([cat, quota]) => {
+        const list = providers.filter((p) => p.category === cat);
+        const filled = list.filter((p) => Boolean((p.name || "").trim() || (p.phone || "").trim())).length;
+        const pct = Math.round((list.length / 10) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${escapeHtml(cat)} (${filled} entered / ${list.length} slots)</span>
+              <span>${quota} quota</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join("");
+    }
 
     const aptCount = members.filter((m) => m.propertyType !== "house").length;
     const houseCount = members.filter((m) => m.propertyType === "house").length;
@@ -988,14 +1176,20 @@
   }
 
   function renderMemberCard(m) {
+    const admin = Store.isAdmin();
     const updatedLabel = formatDateShort(m.updatedAt);
-    const callHref = sanitizeTelHref(m.phone);
-    const coordHref = sanitizeTelHref(m.coordinatorPhone);
     const unitTitle = m.propertyType === "house" ? "House / Door" : "Flat No.";
     const buildingTitle = m.propertyType === "house" ? "House Name" : "Apartment";
     const coordTitle = m.propertyType === "house" ? "Coordinator" : "Apt Owner";
     const blockFloor = [m.block, m.floor].filter(Boolean).join(", ");
     const streetArea = [m.streetName, m.residentialArea].filter(Boolean).join(", ");
+
+    // STRICT PRIVACY: Never expose owner/resident personal phone numbers or call buttons to non-admins!
+    const phoneDisplay = admin ? escapeHtml(maskPhone(m.phone)) : "Hidden (Private)";
+    const emailDisplay = admin && m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : "";
+    const coordDisplay = m.coordinatorName
+      ? `<div><dt>${coordTitle}</dt><dd>${escapeHtml(m.coordinatorName)}</dd></div>`
+      : "";
 
     return `
       <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
@@ -1008,36 +1202,143 @@
           </div>
         </div>
         <dl class="member-details">
-          <div><dt>Phone</dt><dd>${escapeHtml(maskPhone(m.phone))}</dd></div>
+          <div><dt>Phone</dt><dd>${phoneDisplay}</dd></div>
           ${m.buildingName || m.houseName ? `<div><dt>${buildingTitle}</dt><dd>${escapeHtml(m.buildingName || m.houseName)}</dd></div>` : ""}
           ${blockFloor ? `<div><dt>Block / Floor</dt><dd>${escapeHtml(blockFloor)}</dd></div>` : ""}
           ${m.unitNumber ? `<div><dt>${unitTitle}</dt><dd>${escapeHtml(m.unitNumber)}</dd></div>` : ""}
           ${streetArea ? `<div><dt>Street / Area</dt><dd>${escapeHtml(streetArea)}</dd></div>` : ""}
-          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : ""}
+          ${emailDisplay}
           <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
-          ${m.coordinatorName ? `<div><dt>${coordTitle}</dt><dd>${escapeHtml(m.coordinatorName)}${m.coordinatorPhone ? ` (${escapeHtml(maskPhone(m.coordinatorPhone))})` : ""}</dd></div>` : ""}
+          ${coordDisplay}
           ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
           ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
         </dl>
         <div class="member-card-actions">
-          ${callHref ? `<a href="${escapeHtml(callHref)}" class="btn btn-call btn-sm">Call</a>` : ""}
-          ${coordHref ? `<a href="${escapeHtml(coordHref)}" class="btn btn-secondary btn-sm">Call ${coordTitle}</a>` : ""}
-          <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
-          <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
+          ${admin ? `<button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>` : '<span class="unit-private-note">View-only • Personal phone hidden</span>'}
           ${updatedLabel ? `<span class="card-meta-time">Updated ${escapeHtml(updatedLabel)}</span>` : ""}
         </div>
       </article>
     `;
   }
 
+  function renderApartmentsAndRentals() {
+    if (!Store) return;
+    const admin = Store.isAdmin();
+    const flats = Store.loadApartments();
+    const rentals = Store.loadRentals();
+
+    if (segCountApt30) segCountApt30.textContent = String(flats.length);
+    if (segCountRental6) segCountRental6.textContent = String(rentals.length);
+
+    if (buildingFilterPills) {
+      const bButtons = buildingFilterPills.querySelectorAll("[data-bldg-filter]");
+      bButtons.forEach((btn) => {
+        const bf = btn.dataset.bldgFilter;
+        btn.classList.toggle("is-active", bf === buildingFilter);
+        if (bf === "ALL") {
+          btn.textContent = `All (${flats.length})`;
+        } else {
+          const bFlats = flats.filter((f) => String(f.buildingNumber) === bf);
+          const s = bFlats.filter((f) => f.status === "Sold").length;
+          btn.textContent = `Building ${bf} (${s}/${bFlats.length})`;
+        }
+      });
+    }
+
+    const soldAll = flats.filter((f) => f.status === "Sold").length;
+    if (aptSummaryInline) aptSummaryInline.textContent = `${soldAll} Sold • ${flats.length - soldAll} Unsold`;
+
+    if (apartmentsGrid) {
+      const filteredFlats =
+        buildingFilter === "ALL" ? flats : flats.filter((f) => String(f.buildingNumber) === buildingFilter);
+      apartmentsGrid.innerHTML = filteredFlats
+        .map((f) => {
+          const sold = f.status === "Sold";
+          const ownerLine = sold
+            ? f.ownerName
+              ? `<div class="unit-owner">${escapeHtml(f.ownerName)}</div>`
+              : '<div class="unit-pending">Sold — Owner details awaiting admin entry</div>'
+            : '<div class="unit-pending">Available for sale</div>';
+          return `
+            <article class="unit-card ${sold ? "is-sold" : "is-unsold"}">
+              <div class="unit-head">
+                <span class="unit-num">${escapeHtml(f.flatNumber)}</span>
+                <span class="status-badge status-${escapeHtml(f.status)}">${escapeHtml(f.status)}</span>
+              </div>
+              <div class="unit-meta">${escapeHtml(f.buildingName)} &bull; ${escapeHtml(f.floor)}</div>
+              ${ownerLine}
+              ${admin && sold && f.ownerPhone ? `<div class="unit-private-note">Admin view phone: ${escapeHtml(maskPhone(f.ownerPhone))}</div>` : sold ? '<div class="unit-private-note">Owner phone kept private</div>' : ""}
+              ${f.notes ? `<div class="unit-meta">${escapeHtml(f.notes)}</div>` : ""}
+              ${admin ? `<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" data-apt-edit="${escapeHtml(f.id)}">Edit Flat / Owner</button></div>` : ""}
+            </article>
+          `;
+        })
+        .join("");
+    }
+
+    const occCount = rentals.filter((r) => r.status === "Occupied").length;
+    if (rentalSummaryInline) rentalSummaryInline.textContent = `${occCount} Occupied • ${rentals.length - occCount} Available`;
+
+    if (rentalsGrid) {
+      rentalsGrid.innerHTML = rentals
+        .map((r) => {
+          const occ = r.status === "Occupied";
+          const famLine = occ
+            ? r.familyName
+              ? `<div class="unit-owner">${escapeHtml(r.familyName)}${r.membersCount ? ` (${escapeHtml(r.membersCount)} members)` : ""}</div>`
+              : '<div class="unit-pending">Occupied — Family details awaiting admin entry</div>'
+            : '<div class="unit-pending">Available for rent</div>';
+          return `
+            <article class="unit-card ${occ ? "is-occupied" : "is-available"}">
+              <div class="unit-head">
+                <span class="unit-num">${escapeHtml(r.houseNumber)}</span>
+                <span class="status-badge status-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>
+              </div>
+              <div class="unit-meta">Rental Building &bull; ${escapeHtml(r.floor)}</div>
+              ${famLine}
+              ${occ && r.leaseStart ? `<div class="unit-meta">Since: ${escapeHtml(r.leaseStart)}</div>` : ""}
+              ${admin && occ && r.phone ? `<div class="unit-private-note">Admin view phone: ${escapeHtml(maskPhone(r.phone))}</div>` : occ ? '<div class="unit-private-note">Resident phone kept private</div>' : ""}
+              ${r.notes ? `<div class="unit-meta">${escapeHtml(r.notes)}</div>` : ""}
+              ${admin ? `<div class="card-actions"><button type="button" class="btn btn-secondary btn-sm" data-rnt-edit="${escapeHtml(r.id)}">Edit House / Family</button></div>` : ""}
+            </article>
+          `;
+        })
+        .join("");
+    }
+  }
+
   function renderDirectory() {
     if (!Store || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
+    renderApartmentsAndRentals();
+    const admin = Store.isAdmin();
+
     const allMembers = Store.loadMembers();
     const aptCount = allMembers.filter((m) => m.propertyType !== "house").length;
     const houseCount = allMembers.filter((m) => m.propertyType === "house").length;
     if (segCountAll) segCountAll.textContent = String(allMembers.length);
     if (segCountApartment) segCountApartment.textContent = String(aptCount);
     if (segCountHouse) segCountHouse.textContent = String(houseCount);
+
+    const showingApts30 = propertyFilter === "apartments30";
+    const showingRentals6 = propertyFilter === "rentals6";
+    const showingMembers = !showingApts30 && !showingRentals6;
+
+    if (apartmentsSection) apartmentsSection.hidden = !showingApts30;
+    if (rentalsSection) rentalsSection.hidden = !showingRentals6;
+    if (membersToolbar) membersToolbar.hidden = !showingMembers;
+    if (dirLayoutToggle) dirLayoutToggle.hidden = !showingMembers;
+
+    if (!showingMembers) {
+      directoryEmpty.hidden = true;
+      if (directoryNoResults) directoryNoResults.hidden = true;
+      directoryCards.hidden = true;
+      directoryTableWrap.hidden = true;
+      if (directoryCountPill) {
+        directoryCountPill.textContent = showingApts30 ? "30 flats" : "6 houses";
+      }
+      return;
+    }
 
     const members = sortMembers(getFilteredMembers(allMembers));
     updateCounts(members.length, allMembers.length);
@@ -1109,23 +1410,21 @@
 
     directoryTableBody.innerHTML = members
       .map((m) => {
-        const callHref = sanitizeTelHref(m.phone);
         return `
           <tr class="${m.id === lastAddedId ? "is-new" : ""}" data-id="${escapeHtml(m.id)}">
             <td><strong>${escapeHtml(m.fullName)}</strong></td>
             <td>
               <span class="type-badge${m.propertyType === "house" ? " is-house" : ""}">${escapeHtml(propertyLabel(m.propertyType))}</span>
-              <div>${escapeHtml([m.buildingName, m.unitNumber].filter(Boolean).join(" • ") || "—")}</div>
+              <div>${escapeHtml([m.buildingName || m.houseName, m.unitNumber].filter(Boolean).join(" • ") || "—")}</div>
             </td>
             <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
-            <td>${escapeHtml(maskPhone(m.phone))}</td>
-            <td>${escapeHtml(m.coordinatorName ? `${m.coordinatorName}${m.coordinatorPhone ? ` (${maskPhone(m.coordinatorPhone)})` : ""}` : "—")}</td>
+            <td>${admin ? escapeHtml(maskPhone(m.phone)) : "Hidden"}</td>
+            <td>${escapeHtml(m.coordinatorName || "—")}</td>
             <td>${escapeHtml(m.address)}</td>
             <td>
               <div class="row-actions">
-                ${callHref ? `<a href="${escapeHtml(callHref)}" class="btn btn-call btn-sm">Call</a>` : ""}
-                <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
-                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
+                ${admin ? `<button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>` : '<span class="unit-private-note">View-only</span>'}
               </div>
             </td>
           </tr>
@@ -1193,7 +1492,6 @@
     complaintsList.innerHTML = filtered
       .map((c) => {
         const curIdx = Math.max(0, statuses.indexOf(c.status));
-        const coordHref = sanitizeTelHref(c.coordinatorPhone);
         const provHref = sanitizeTelHref(c.assignedProviderPhone);
         const stepsHtml = statuses
           .map((st, idx) => {
@@ -1237,8 +1535,8 @@
             <div class="complaint-meta-grid">
               <div><strong>Location</strong>${escapeHtml(c.unitNumber ? `${c.unitNumber} • ` : "")}${escapeHtml(c.address)}</div>
               <div><strong>Reported By</strong>${escapeHtml(c.residentName)} &bull; ${escapeHtml(formatDateTime(c.createdAt))}</div>
-              <div><strong>Owner / Coordinator</strong>${escapeHtml(c.coordinatorName)}${c.coordinatorPhone ? ` (${escapeHtml(maskPhone(c.coordinatorPhone))})` : ""}</div>
-              <div><strong>Service Provider</strong>${escapeHtml(c.assignedProviderName ? `${c.assignedProviderName} (${maskPhone(c.assignedProviderPhone)})` : "Not assigned yet")}</div>
+              <div><strong>Owner / Coordinator</strong>${escapeHtml(c.coordinatorName)} (Phone hidden)</div>
+              <div><strong>Service Provider</strong>${escapeHtml(c.assignedProviderName ? `${c.assignedProviderName}${c.assignedProviderPhone ? ` (${c.assignedProviderPhone})` : ""}` : "Not assigned yet")}</div>
             </div>
 
             ${c.resolutionNote ? `<p class="complaint-desc"><strong>Resolution:</strong> ${escapeHtml(c.resolutionNote)}</p>` : ""}
@@ -1255,9 +1553,8 @@
             <div class="member-card-actions">
               <button type="button" class="btn btn-primary btn-sm" data-cmp-action="manage" data-id="${escapeHtml(c.id)}">Assign Provider / Update</button>
               <button type="button" class="btn btn-secondary btn-sm" data-cmp-action="notify" data-id="${escapeHtml(c.id)}">Notify Owner</button>
-              ${coordHref ? `<a href="${escapeHtml(coordHref)}" class="btn btn-call btn-sm">Call Owner</a>` : ""}
               ${provHref ? `<a href="${escapeHtml(provHref)}" class="btn btn-call btn-sm">Call Provider</a>` : ""}
-              <button type="button" class="btn btn-danger-outline btn-sm" data-cmp-action="delete" data-id="${escapeHtml(c.id)}">Delete</button>
+              ${Store.isAdmin() ? `<button type="button" class="btn btn-danger-outline btn-sm" data-cmp-action="delete" data-id="${escapeHtml(c.id)}">Delete</button>` : ""}
             </div>
 
             <details class="timeline-box">
@@ -1293,8 +1590,11 @@
       const providers = Store.loadProviders();
       const matched = providers.filter((p) => p.category === c.category);
       const others = providers.filter((p) => p.category !== c.category);
-      const makeOpt = (p) =>
-        `<option value="${escapeHtml(p.id)}"${p.id === c.assignedProviderId ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.category)} • ${escapeHtml(p.phone)})</option>`;
+      const makeOpt = (p) => {
+        const label = p.name || `${p.category} Member ${p.slotIndex || ""}`.trim();
+        const phoneTxt = p.phone || "No phone entered yet";
+        return `<option value="${escapeHtml(p.id)}"${p.id === c.assignedProviderId ? " selected" : ""}>${escapeHtml(label)} (${escapeHtml(p.category)} • ${escapeHtml(phoneTxt)})</option>`;
+      };
       cmpAssignProvider.innerHTML =
         '<option value="">— Keep / Select a service provider —</option>' +
         (matched.length ? `<optgroup label="Recommended for ${escapeHtml(c.category)}">${matched.map(makeOpt).join("")}</optgroup>` : "") +
@@ -1380,87 +1680,148 @@
       .join("");
   }
 
+  function renderStars(rating) {
+    if (rating === null || rating === undefined || rating === "" || !Number.isFinite(Number(rating))) {
+      return '<div class="rating-row"><span class="rating-text">Not rated yet</span></div>';
+    }
+    const val = Math.min(5, Math.max(0, Number(rating)));
+    const full = Math.round(val);
+    const stars = "★".repeat(full) + "☆".repeat(Math.max(0, 5 - full));
+    return `<div class="rating-row"><span class="stars-display" aria-label="${val} out of 5 stars">${stars}</span><span class="rating-text">${val.toFixed(1)} / 5</span></div>`;
+  }
+
+  function renderProviderCard(p, showAdminActions = false) {
+    const filled = Boolean((p.name || "").trim() || (p.phone || "").trim());
+    const href = sanitizeTelHref(p.phone);
+    const displayName = p.name || `${p.category} Member ${p.slotIndex || ""}`.trim();
+    return `
+      <div class="contact-card${filled ? "" : " slot-pending"}" data-id="${escapeHtml(p.id)}">
+        <div class="contact-card-head">
+          <div>
+            <h4>${escapeHtml(displayName)}</h4>
+            <span class="role-badge">${escapeHtml(p.category)}</span>
+          </div>
+          ${filled ? "" : '<span class="slot-tag">Awaiting Admin</span>'}
+        </div>
+        ${renderStars(p.rating)}
+        <div class="contact-meta">${filled ? `<strong>${escapeHtml(p.contactPerson || "Contact")}</strong> &bull; ${escapeHtml(p.phone || "No phone entered")}` : "No real contact entered yet."}</div>
+        <div class="contact-meta">${escapeHtml(p.availability || "Availability not set")} &bull; ${escapeHtml(p.area || "Senjerimalai, Coimbatore")}</div>
+        ${p.notes ? `<div class="contact-meta">${escapeHtml(p.notes)}</div>` : ""}
+        <div class="card-actions">
+          ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call Provider</a>` : ""}
+          ${showAdminActions ? `<button type="button" class="btn btn-secondary btn-sm" data-prov-action="edit" data-id="${escapeHtml(p.id)}">${filled ? "Edit" : "Enter Details"}</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" data-prov-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
   function renderContacts() {
     if (!Store) return;
     renderEmergencyGrid();
+    const admin = Store.isAdmin();
 
-    const ownersHtml = renderOwnerCardsHtml(getOwnersAndCoordinatorsList());
-    if (ownersContactsList) ownersContactsList.innerHTML = ownersHtml;
-    if (helpOwnersList) helpOwnersList.innerHTML = ownersHtml;
-
-    if (helpProvidersList) {
-      const allProviders = Store.loadProviders();
-      helpProvidersList.innerHTML = allProviders.length
-        ? allProviders
-            .map((p) => {
-              const href = sanitizeTelHref(p.phone);
-              return `
+    // STRICT PRIVACY: NO owner/coordinator/resident personal phone numbers or call buttons in Call Portal or Help!
+    if (ownersContactsList) ownersContactsList.innerHTML = "";
+    if (helpOwnersList) {
+      const owners = getOwnersAndCoordinatorsList();
+      helpOwnersList.innerHTML = owners.length
+        ? owners
+            .map(
+              (item) => `
                 <div class="contact-card">
                   <div class="contact-card-head">
-                    <h4>${escapeHtml(p.name)}</h4>
-                    <span class="role-badge">${escapeHtml(p.category)}</span>
+                    <h4>${escapeHtml(item.name)}</h4>
+                    <span class="role-badge">${escapeHtml(item.role)}</span>
                   </div>
-                  <div class="contact-meta">${escapeHtml(p.contactPerson)} &bull; <strong>${escapeHtml(maskPhone(p.phone))}</strong></div>
-                  <div class="card-actions">
-                    ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call</a>` : ""}
-                  </div>
+                  <div class="contact-meta">${escapeHtml(item.detail)}</div>
+                  <div class="unit-private-note">Phone hidden — notify via Issues portal</div>
                 </div>
-              `;
-            })
+              `
+            )
             .join("")
-        : '<p class="placeholder-note">No service providers added yet.</p>';
+        : '<p class="placeholder-note">Use the Issues portal to notify apartment owners or local coordinators privately.</p>';
+    }
+
+    if (helpProvidersList) {
+      const configured = Store.loadProviders().filter((p) => Boolean((p.name || "").trim() || (p.phone || "").trim()));
+      helpProvidersList.innerHTML = configured.length
+        ? configured.map((p) => renderProviderCard(p, false)).join("")
+        : '<p class="placeholder-note">Real service provider numbers will appear here once entered by the Admin.</p>';
     }
 
     if (providersList) {
       const cat = providerCategoryFilter?.value || "ALL";
       const providers = Store.getProvidersByCategory(cat);
-      if (providers.length === 0) {
-        providersList.innerHTML = '<p class="placeholder-note">No service providers in this category yet.</p>';
-      } else {
-        providersList.innerHTML = providers
-          .map((p) => {
-            const href = sanitizeTelHref(p.phone);
-            return `
-              <div class="contact-card" data-id="${escapeHtml(p.id)}">
-                <div class="contact-card-head">
-                  <div>
-                    <h4>${escapeHtml(p.name)}</h4>
-                    <span class="role-badge">${escapeHtml(p.category)}</span>
-                  </div>
-                  ${p.isSample ? '<span class="sample-tag">Sample</span>' : ""}
-                </div>
-                <div class="contact-meta"><strong>${escapeHtml(p.contactPerson)}</strong> &bull; ${escapeHtml(maskPhone(p.phone))}</div>
-                <div class="contact-meta">${escapeHtml(p.availability)} &bull; ${escapeHtml(p.area)}</div>
-                ${p.notes ? `<div class="contact-meta">${escapeHtml(p.notes)}</div>` : ""}
-                <div class="card-actions">
-                  ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call</a>` : ""}
-                  <button type="button" class="btn btn-secondary btn-sm" data-prov-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
-                  <button type="button" class="btn btn-danger-outline btn-sm" data-prov-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-      }
+      providersList.innerHTML = providers.length
+        ? providers.map((p) => renderProviderCard(p, admin)).join("")
+        : '<p class="placeholder-note">No service providers in this category yet.</p>';
     }
   }
 
   function openProviderModal(provider = null) {
+    if (!Store.isAdmin()) {
+      showToast("Only admins can add or edit service providers.", "error");
+      return;
+    }
     if (!providerModal || !providerForm) return;
     clearFormErrors(providerForm);
     if (providerModalTitle) {
-      providerModalTitle.textContent = provider ? "Edit Service Provider" : "Add Service Provider";
+      providerModalTitle.textContent = provider ? `Edit ${provider.category} Slot` : "Add Service Provider";
     }
     providerForm.querySelector("#provId").value = provider?.id || "";
     providerForm.querySelector("#provName").value = provider?.name || "";
     providerForm.querySelector("#provCategory").value = provider?.category || "Plumbing";
     providerForm.querySelector("#provContactPerson").value = provider?.contactPerson || "";
     providerForm.querySelector("#provPhone").value = provider?.phone || "";
+    providerForm.querySelector("#provRating").value = provider?.rating != null ? String(provider.rating) : "";
     providerForm.querySelector("#provAvailability").value = provider?.availability || "";
     providerForm.querySelector("#provArea").value = provider?.area || "Senjerimalai, Coimbatore";
     providerForm.querySelector("#provNotes").value = provider?.notes || "";
     providerModal.hidden = false;
     providerForm.querySelector("#provName").focus();
+  }
+
+  function openApartmentModal(flatId) {
+    if (!Store.isAdmin()) {
+      showToast("Only admins can edit apartment records.", "error");
+      return;
+    }
+    if (!apartmentModal || !apartmentForm) return;
+    const flat = Store.loadApartments().find((f) => f.id === flatId);
+    if (!flat) return;
+    apartmentForm.querySelector("#aptId").value = flat.id;
+    apartmentForm.querySelector("#aptFlatNumber").value = flat.flatNumber;
+    apartmentForm.querySelector("#aptFloor").value = flat.floor;
+    apartmentForm.querySelector("#aptStatus").value = flat.status;
+    apartmentForm.querySelector("#aptOwnerName").value = flat.ownerName || "";
+    apartmentForm.querySelector("#aptOwnerPhone").value = flat.ownerPhone || "";
+    apartmentForm.querySelector("#aptOwnerEmail").value = flat.ownerEmail || "";
+    apartmentForm.querySelector("#aptNotes").value = flat.notes || "";
+    apartmentModal.hidden = false;
+    apartmentForm.querySelector("#aptOwnerName").focus();
+  }
+
+  function openRentalModal(rentalId) {
+    if (!Store.isAdmin()) {
+      showToast("Only admins can edit rental house records.", "error");
+      return;
+    }
+    if (!rentalModal || !rentalForm) return;
+    const house = Store.loadRentals().find((r) => r.id === rentalId);
+    if (!house) return;
+    rentalForm.querySelector("#rntId").value = house.id;
+    rentalForm.querySelector("#rntHouseNumber").value = house.houseNumber;
+    rentalForm.querySelector("#rntFloor").value = house.floor;
+    rentalForm.querySelector("#rntStatus").value = house.status;
+    rentalForm.querySelector("#rntFamilyName").value = house.familyName || "";
+    rentalForm.querySelector("#rntMembersCount").value = house.membersCount || "";
+    rentalForm.querySelector("#rntPhone").value = house.phone || "";
+    rentalForm.querySelector("#rntLeaseStart").value = house.leaseStart || "";
+    rentalForm.querySelector("#rntMonthlyRent").value = house.monthlyRent || "";
+    rentalForm.querySelector("#rntNotes").value = house.notes || "";
+    rentalModal.hidden = false;
+    rentalForm.querySelector("#rntFamilyName").focus();
   }
 
   /* ---------------- Announcements & Notifications ---------------- */
@@ -1491,7 +1852,7 @@
                 <p>${escapeHtml(a.body)}</p>
                 <div class="alert-item-foot">
                   <span>By ${escapeHtml(a.author)} &bull; ${escapeHtml(formatDateTime(a.createdAt))}</span>
-                  <button type="button" class="link-btn" data-ann-action="delete" data-id="${escapeHtml(a.id)}">Remove</button>
+                  ${Store.isAdmin() ? `<button type="button" class="link-btn" data-ann-action="delete" data-id="${escapeHtml(a.id)}">Remove</button>` : ""}
                 </div>
               </div>
             `;
@@ -1819,6 +2180,10 @@
 
     registerForm.addEventListener("submit", (event) => {
       event.preventDefault();
+      if (!Store.isAdmin()) {
+        showToast("Only admins can add member records.", "error");
+        return;
+      }
       clearFormErrors(registerForm);
 
       const formData = new FormData(registerForm);
@@ -1972,16 +2337,43 @@
     const viewDir = document.getElementById("view-directory");
     if (viewDir) {
       viewDir.addEventListener("click", (event) => {
+        const aptBtn = event.target.closest("[data-apt-edit]");
+        if (aptBtn) {
+          openApartmentModal(aptBtn.dataset.aptEdit);
+          return;
+        }
+        const rntBtn = event.target.closest("[data-rnt-edit]");
+        if (rntBtn) {
+          openRentalModal(rntBtn.dataset.rntEdit);
+          return;
+        }
         const editBtn = event.target.closest("[data-action='edit']");
         if (editBtn) {
+          if (!Store.isAdmin()) {
+            showToast("Only admins can edit records.", "error");
+            return;
+          }
           openEditModal(editBtn.dataset.id);
           return;
         }
         const delBtn = event.target.closest("[data-action='delete']");
         if (delBtn && Store) {
+          if (!Store.isAdmin()) {
+            showToast("Only admins can delete records.", "error");
+            return;
+          }
           const m = Store.getMemberById(delBtn.dataset.id);
           if (m) openDeleteModal("member", m.id, m.fullName);
         }
+      });
+    }
+
+    if (buildingFilterPills) {
+      buildingFilterPills.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-bldg-filter]");
+        if (!btn) return;
+        buildingFilter = btn.dataset.bldgFilter || "ALL";
+        renderApartmentsAndRentals();
       });
     }
   }
@@ -2175,15 +2567,22 @@
           category: String(fd.get("category") || "Plumbing"),
           contactPerson: String(fd.get("contactPerson") || ""),
           phone: String(fd.get("phone") || ""),
+          rating: String(fd.get("rating") || ""),
           availability: String(fd.get("availability") || ""),
           area: String(fd.get("area") || ""),
           notes: String(fd.get("notes") || "")
         };
         const errors = {};
-        if (data.name.trim().length < 2) errors.name = "Enter a service name.";
-        if (data.contactPerson.trim().length < 2) errors.contactPerson = "Enter a contact person name.";
+        if (!Store.isAdmin()) {
+          showToast("Only admins can manage service providers.", "error");
+          return;
+        }
+        if (data.name.trim().length < 2) errors.name = "Enter the real business or person name.";
+        if (data.contactPerson.trim().length < 2) errors.contactPerson = "Enter the real contact person name.";
         const digits = data.phone.replace(/\D/g, "");
-        if (digits.length < 3 || digits.length > 15) errors.phone = "Enter a valid phone number.";
+        if (data.phone.trim() && (digits.length < 3 || digits.length > 15)) {
+          errors.phone = "Enter a valid phone number.";
+        }
         if (Object.keys(errors).length > 0) {
           showFormErrors(providerForm, errors, "prov-err-");
           return;
@@ -2204,12 +2603,16 @@
       providersList.addEventListener("click", (event) => {
         const btn = event.target.closest("[data-prov-action]");
         if (!btn) return;
+        if (!Store.isAdmin()) {
+          showToast("Only admins can edit or delete service providers.", "error");
+          return;
+        }
         const p = Store.loadProviders().find((x) => x.id === btn.dataset.id);
         if (!p) return;
         if (btn.dataset.provAction === "edit") {
           openProviderModal(p);
         } else if (btn.dataset.provAction === "delete") {
-          openDeleteModal("provider", p.id, p.name);
+          openDeleteModal("provider", p.id, p.name || `${p.category} Slot`);
         }
       });
     }
@@ -2263,6 +2666,10 @@
       announcementsList.addEventListener("click", (event) => {
         const btn = event.target.closest("[data-ann-action='delete']");
         if (!btn) return;
+        if (!Store.isAdmin()) {
+          showToast("Only admins can delete announcements.", "error");
+          return;
+        }
         const a = Store.loadAnnouncements().find((x) => x.id === btn.dataset.id);
         if (a) openDeleteModal("announcement", a.id, a.title);
       });
@@ -2312,6 +2719,10 @@
     if (editForm && Store) {
       editForm.addEventListener("submit", (event) => {
         event.preventDefault();
+        if (!Store.isAdmin()) {
+          showToast("Only admins can edit member records.", "error");
+          return;
+        }
         clearFormErrors(editForm);
         const fd = new FormData(editForm);
         const memberId = String(fd.get("id") || "");
@@ -2378,6 +2789,11 @@
     if (btnConfirmDelete && Store) {
       btnConfirmDelete.addEventListener("click", () => {
         if (!pendingDelete) return;
+        if (!Store.isAdmin()) {
+          closeDeleteModal();
+          showToast("Only admins can delete records.", "error");
+          return;
+        }
         const { kind, id, label } = pendingDelete;
         closeDeleteModal();
         if (kind === "member") Store.deleteMember(id);
@@ -2389,10 +2805,70 @@
       });
     }
 
+    // Apartment Flat Modal (Admin only)
+    const closeApt = () => { if (apartmentModal) apartmentModal.hidden = true; };
+    if (btnCloseAptModal) btnCloseAptModal.addEventListener("click", closeApt);
+    if (btnCancelApt) btnCancelApt.addEventListener("click", closeApt);
+    if (apartmentModal) apartmentModal.addEventListener("click", (e) => { if (e.target === apartmentModal) closeApt(); });
+    if (apartmentForm && Store) {
+      apartmentForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!Store.isAdmin()) {
+          showToast("Only admins can edit apartment records.", "error");
+          return;
+        }
+        const fd = new FormData(apartmentForm);
+        const updated = Store.updateApartment(String(fd.get("id") || ""), {
+          flatNumber: String(fd.get("flatNumber") || ""),
+          floor: String(fd.get("floor") || ""),
+          status: String(fd.get("status") || "Sold"),
+          ownerName: String(fd.get("ownerName") || ""),
+          ownerPhone: String(fd.get("ownerPhone") || ""),
+          ownerEmail: String(fd.get("ownerEmail") || ""),
+          notes: String(fd.get("notes") || "")
+        });
+        closeApt();
+        refreshAll();
+        if (updated) showToast(`Updated ${updated.flatNumber} (${updated.status}).`, "success");
+      });
+    }
+
+    // Rental House Modal (Admin only)
+    const closeRnt = () => { if (rentalModal) rentalModal.hidden = true; };
+    if (btnCloseRentalModal) btnCloseRentalModal.addEventListener("click", closeRnt);
+    if (btnCancelRental) btnCancelRental.addEventListener("click", closeRnt);
+    if (rentalModal) rentalModal.addEventListener("click", (e) => { if (e.target === rentalModal) closeRnt(); });
+    if (rentalForm && Store) {
+      rentalForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        if (!Store.isAdmin()) {
+          showToast("Only admins can edit rental records.", "error");
+          return;
+        }
+        const fd = new FormData(rentalForm);
+        const updated = Store.updateRental(String(fd.get("id") || ""), {
+          houseNumber: String(fd.get("houseNumber") || ""),
+          floor: String(fd.get("floor") || ""),
+          status: String(fd.get("status") || "Occupied"),
+          familyName: String(fd.get("familyName") || ""),
+          membersCount: String(fd.get("membersCount") || ""),
+          phone: String(fd.get("phone") || ""),
+          leaseStart: String(fd.get("leaseStart") || ""),
+          monthlyRent: String(fd.get("monthlyRent") || ""),
+          notes: String(fd.get("notes") || "")
+        });
+        closeRnt();
+        refreshAll();
+        if (updated) showToast(`Updated ${updated.houseNumber} (${updated.status}).`, "success");
+      });
+    }
+
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
       if (photoModal && !photoModal.hidden) photoModal.hidden = true;
       else if (tutorialModal && !tutorialModal.hidden) closeTutorial();
+      else if (apartmentModal && !apartmentModal.hidden) closeApt();
+      else if (rentalModal && !rentalModal.hidden) closeRnt();
       else if (deleteModal && !deleteModal.hidden) closeDeleteModal();
       else if (editModal && !editModal.hidden) closeEdit();
       else if (complaintUpdateModal && !complaintUpdateModal.hidden) complaintUpdateModal.hidden = true;

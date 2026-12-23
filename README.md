@@ -48,10 +48,21 @@ Student repository - Akshaya T - 26BIT004
 - **Help & Support:** Direct calling for Emergency `112` (+ `100`, `101`, `108`, `181`, `1098`), owners/coordinators, service providers, and FAQ
 - **Shared SQLite Database (`server/connecta_server.py`):** Zero-dependency REST API + SQLite (`data/connecta.db`) for live cross-device sync across phones and laptops on Wi-Fi, plus automatic `localStorage` offline fallback
 
+## Added in v1.0.5
+- **Apartment Management (3 Buildings × 10 Flats = 30 Total):**
+  - Building 1: `7` sold, `3` unsold
+  - Building 2: `8` sold, `2` unsold
+  - Building 3: `4` sold, `6` unsold
+  - `19` sold owner slots & `11` unsold flats (real admin entries only — zero fake names or phones)
+- **Rental Management (Separate Rental Building, 6 Houses):** `3` occupied family slots & `3` available houses (real admin entries only)
+- **Service Provider Directory (Exact 36 Quota Slots + Star Ratings / 5):** `Plumbing (2)`, `Electrical (5)`, `Water Supply (4)`, `Cleaning (10)`, `Security (6)`, `Carpentry (4)`, `Maintenance (5)` — all blank awaiting real admin entries (`Not rated yet` until rated)
+- **Strict Access Restrictions:** Removed `Add Member` from Home/Dashboard and Directory; only `Admin` can add, edit, or delete records; personal phone numbers of owners and rental residents are hidden from residents; Call Portal & Help allow calling **service providers and emergency 112 only**
+- **Dashboard Charts:** Added inline SVG donut charts (Apartment Sales, Rental Occupancy) and bar charts (Building 1–3 sales, Service Provider quotas)
+
 ## Verification & APK Delivery
 - Run tests: `python tests/verify_connecta.py`
 - Rebuild signed APK: `powershell -ExecutionPolicy Bypass -File scripts/build_apk.ps1`
 - Start shared DB + Web + APK server: `python server/connecta_server.py`
 - Standalone APK-only server: `python scripts/serve_apk.py`
-- Direct APK path: `apk/Connecta.apk` (`308,355 bytes`, SHA-256 `88dbb615e3c9791438be2563abe23ba4f91f9910083837b18b045baf56ea281b`)
+- Direct APK path: `apk/Connecta.apk` (`349,315 bytes`, SHA-256 `cb5a0c09f96cc16936bc88a777cdc5017eef16531dca32226a61f7e13ff87f31`)
 

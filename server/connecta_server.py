@@ -22,109 +22,115 @@ MAX_BODY_BYTES = 5 * 1024 * 1024
 DEFAULT_DISTRICT = "Coimbatore"
 DEFAULT_COMMUNITY = "Senjerimalai"
 
-DEFAULT_PROVIDERS = [
-    {
-        "id": "prov-plumb-1",
-        "name": "Senjerimalai Plumbing Works",
-        "category": "Plumbing",
-        "contactPerson": "Senthil Kumar",
-        "phone": "+91 98422 00101",
-        "availability": "7:00 AM – 9:00 PM",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — edit with your trusted plumber number.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-elec-1",
-        "name": "Sri Murugan Electricals",
-        "category": "Electrical",
-        "contactPerson": "Karthikeyan R",
-        "phone": "+91 98422 00102",
-        "availability": "24/7 Emergency Support",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — edit with your trusted electrician number.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-carp-1",
-        "name": "Kovai Wood & Carpentry Works",
-        "category": "Carpentry",
-        "contactPerson": "Murugesan V",
-        "phone": "+91 98422 00106",
-        "availability": "8:00 AM – 7:00 PM",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — doors, locks, cupboards & wood repairs.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-water-1",
-        "name": "Senjerimalai Water Supply Desk",
-        "category": "Water Supply",
-        "contactPerson": "Manikandan S",
-        "phone": "+91 98422 00103",
-        "availability": "6:00 AM – 8:00 PM",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — update with borewell/tanker operator number.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-clean-1",
-        "name": "CleanCare Senjerimalai",
-        "category": "Cleaning",
-        "contactPerson": "Lakshmi P",
-        "phone": "+91 98422 00104",
-        "availability": "7:00 AM – 6:00 PM",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — update with apartment/street housekeeping number.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-sec-1",
-        "name": "Senjerimalai Gate & Security Desk",
-        "category": "Security",
-        "contactPerson": "Selvam N",
-        "phone": "+91 98422 00107",
-        "availability": "24/7 Watchman & CCTV",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — update with apartment security cabin number.",
-        "isSample": True,
-    },
-    {
-        "id": "prov-maint-1",
-        "name": "GreenHill Maintenance Team",
-        "category": "Maintenance",
-        "contactPerson": "Prakash M",
-        "phone": "+91 98422 00105",
-        "availability": "8:00 AM – 8:00 PM",
-        "area": "Senjerimalai, Coimbatore",
-        "notes": "Sample local contact — gate, pump, painting & general repairs.",
-        "isSample": True,
-    },
+# Exact required Apartment layout: 3 buildings x 10 flats = 30 total (19 Sold, 11 Unsold)
+APARTMENT_BLUEPRINT = [
+    {"building": 1, "name": "Building 1", "total": 10, "sold": 7, "unsold": 3},
+    {"building": 2, "name": "Building 2", "total": 10, "sold": 8, "unsold": 2},
+    {"building": 3, "name": "Building 3", "total": 10, "sold": 4, "unsold": 6},
 ]
+
+# Exact required Rental Building layout: 6 houses (3 Occupied, 3 Available)
+RENTAL_TOTAL = 6
+RENTAL_OCCUPIED = 3
+
+# Exact required Service Provider quotas (36 total slots — NO fake names, phones, or ratings)
+PROVIDER_QUOTAS = [
+    ("Plumbing", 2),
+    ("Electrical", 5),
+    ("Water Supply", 4),
+    ("Cleaning", 10),
+    ("Security", 6),
+    ("Carpentry", 4),
+    ("Maintenance", 5),
+]
+
+
+def build_default_apartments() -> list[dict]:
+    flats = []
+    ts = now_iso()
+    for b in APARTMENT_BLUEPRINT:
+        for idx in range(1, b["total"] + 1):
+            is_sold = idx <= b["sold"]
+            floor_num = ((idx - 1) // 2) + 1
+            flat_no = f"B{b['building']}-{floor_num}0{1 if idx % 2 == 1 else 2}"
+            flats.append({
+                "id": f"apt-b{b['building']}-{idx:02d}",
+                "buildingNumber": b["building"],
+                "buildingName": b["name"],
+                "flatNumber": flat_no,
+                "floor": f"Floor {floor_num}",
+                "status": "Sold" if is_sold else "Unsold",
+                "ownerName": "",
+                "ownerPhone": "",
+                "ownerEmail": "",
+                "notes": "",
+                "district": DEFAULT_DISTRICT,
+                "community": DEFAULT_COMMUNITY,
+                "updatedAt": ts,
+            })
+    return flats
+
+
+def build_default_rentals() -> list[dict]:
+    houses = []
+    ts = now_iso()
+    for idx in range(1, RENTAL_TOTAL + 1):
+        is_occupied = idx <= RENTAL_OCCUPIED
+        houses.append({
+            "id": f"rnt-{idx:02d}",
+            "buildingName": "Rental Building",
+            "houseNumber": f"R-{idx:02d}",
+            "floor": f"Floor {((idx - 1) // 2) + 1}",
+            "status": "Occupied" if is_occupied else "Available",
+            "familyName": "",
+            "membersCount": "",
+            "phone": "",
+            "leaseStart": "",
+            "monthlyRent": "",
+            "notes": "",
+            "district": DEFAULT_DISTRICT,
+            "community": DEFAULT_COMMUNITY,
+            "updatedAt": ts,
+        })
+    return houses
+
+
+def build_default_providers() -> list[dict]:
+    providers = []
+    for category, count in PROVIDER_QUOTAS:
+        slug = category.lower().replace(" ", "-")
+        for idx in range(1, count + 1):
+            providers.append({
+                "id": f"prov-{slug}-{idx:02d}",
+                "category": category,
+                "slotIndex": idx,
+                "name": "",
+                "contactPerson": "",
+                "phone": "",
+                "availability": "",
+                "rating": None,
+                "area": f"{DEFAULT_COMMUNITY}, {DEFAULT_DISTRICT}",
+                "notes": "",
+                "isSample": False,
+                "updatedAt": now_iso(),
+            })
+    return providers
+
 
 DEFAULT_ANNOUNCEMENTS = [
     {
         "id": "ann-welcome-1",
         "title": "Welcome to Connecta – Senjerimalai",
-        "body": "Use Connecta to manage Apartment and Individual House records under Coimbatore → Senjerimalai, report maintenance issues with photos, notify owners or coordinators, and call local service providers directly.",
+        "body": "Coimbatore → Senjerimalai community portal with 3 apartment buildings (30 flats), 1 rental building (6 houses), 36 service provider slots, issue tracking with photos, and 24×7 Emergency 112 access.",
         "audience": "all",
         "priority": "Info",
-        "author": "Senjerimalai Coordinator",
+        "author": "Connecta Admin",
         "createdAt": "2026-12-23T06:00:00.000Z",
-    },
-    {
-        "id": "ann-water-2",
-        "title": "Scheduled Water Tank Cleaning Reminder",
-        "body": "Apartment residents are requested to store drinking water before morning maintenance checks. Contact your apartment owner or the Water Supply Desk for urgent assistance.",
-        "audience": "apartment",
-        "priority": "Important",
-        "author": "Apartment Association",
-        "createdAt": "2026-12-23T07:00:00.000Z",
     },
     {
         "id": "ann-emergency-3",
         "title": "Emergency Helpline 112 Available 24×7",
-        "body": "For medical, fire, or police emergencies anywhere in Senjerimalai, Coimbatore, open Help & Support or tap the SOS 112 button in the header to dial 112 immediately.",
+        "body": "For medical, fire, or police emergencies anywhere in Senjerimalai, Coimbatore, tap the SOS 112 button in the header or visit Help & Support.",
         "audience": "all",
         "priority": "Urgent",
         "author": "Community Safety Desk",
@@ -166,6 +172,16 @@ def init_db() -> None:
                     data TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS apartments (
+                    id TEXT PRIMARY KEY,
+                    data TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS rentals (
+                    id TEXT PRIMARY KEY,
+                    data TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS accounts (
                     id TEXT PRIMARY KEY,
                     phone_digits TEXT UNIQUE NOT NULL,
@@ -197,16 +213,41 @@ def init_db() -> None:
                 );
                 """
             )
-            cur = conn.execute("SELECT COUNT(*) FROM providers")
-            if cur.fetchone()[0] == 0:
-                ts = now_iso()
-                for p in DEFAULT_PROVIDERS:
+            # Remove any legacy fake sample providers (isSample == True)
+            existing_rows = conn.execute("SELECT id, data FROM providers").fetchall()
+            for pid, raw in existing_rows:
+                try:
+                    obj = json.loads(raw)
+                    if obj.get("isSample") is True:
+                        conn.execute("DELETE FROM providers WHERE id = ?", (pid,))
+                except json.JSONDecodeError:
+                    conn.execute("DELETE FROM providers WHERE id = ?", (pid,))
+
+            # Seed exact 30 apartment flats if empty
+            if conn.execute("SELECT COUNT(*) FROM apartments").fetchone()[0] == 0:
+                for flat in build_default_apartments():
+                    conn.execute(
+                        "INSERT OR IGNORE INTO apartments (id, data, updated_at) VALUES (?, ?, ?)",
+                        (flat["id"], json.dumps(flat), flat["updatedAt"]),
+                    )
+
+            # Seed exact 6 rental houses if empty
+            if conn.execute("SELECT COUNT(*) FROM rentals").fetchone()[0] == 0:
+                for house in build_default_rentals():
+                    conn.execute(
+                        "INSERT OR IGNORE INTO rentals (id, data, updated_at) VALUES (?, ?, ?)",
+                        (house["id"], json.dumps(house), house["updatedAt"]),
+                    )
+
+            # Ensure exact 36 real-entry provider slots exist (never overwrite admin-entered data)
+            if conn.execute("SELECT COUNT(*) FROM providers").fetchone()[0] == 0:
+                for p in build_default_providers():
                     conn.execute(
                         "INSERT OR IGNORE INTO providers (id, data, updated_at) VALUES (?, ?, ?)",
-                        (p["id"], json.dumps(p), ts),
+                        (p["id"], json.dumps(p), p["updatedAt"]),
                     )
-            cur = conn.execute("SELECT COUNT(*) FROM announcements")
-            if cur.fetchone()[0] == 0:
+
+            if conn.execute("SELECT COUNT(*) FROM announcements").fetchone()[0] == 0:
                 for a in DEFAULT_ANNOUNCEMENTS:
                     conn.execute(
                         "INSERT OR IGNORE INTO announcements (id, data, created_at) VALUES (?, ?, ?)",
@@ -217,8 +258,12 @@ def init_db() -> None:
             conn.close()
 
 
-def fetch_collection(conn: sqlite3.Connection, table: str, order_col: str = "updated_at") -> list[dict]:
-    rows = conn.execute(f"SELECT data FROM {table} ORDER BY {order_col} DESC").fetchall()
+def fetch_collection(conn: sqlite3.Connection, table: str, order_col: str = "updated_at", asc: bool = False) -> list[dict]:
+    direction = "ASC" if asc else "DESC"
+    if table in ("apartments", "rentals"):
+        rows = conn.execute(f"SELECT data FROM {table} ORDER BY id ASC").fetchall()
+    else:
+        rows = conn.execute(f"SELECT data FROM {table} ORDER BY {order_col} {direction}").fetchall()
     out = []
     for (raw,) in rows:
         try:
@@ -354,6 +399,8 @@ class ConnectaServerHandler(SimpleHTTPRequestHandler):
                         "location": {"district": DEFAULT_DISTRICT, "community": DEFAULT_COMMUNITY},
                         "serverTime": now_iso(),
                         "members": fetch_collection(conn, "members", "updated_at"),
+                        "apartments": fetch_collection(conn, "apartments", "updated_at", asc=True),
+                        "rentals": fetch_collection(conn, "rentals", "updated_at", asc=True),
                         "complaints": fetch_collection(conn, "complaints", "updated_at"),
                         "providers": fetch_collection(conn, "providers", "updated_at"),
                         "announcements": fetch_collection(conn, "announcements", "created_at"),
@@ -374,6 +421,8 @@ class ConnectaServerHandler(SimpleHTTPRequestHandler):
                 try:
                     for table, key, time_col in [
                         ("members", "members", "updated_at"),
+                        ("apartments", "apartments", "updated_at"),
+                        ("rentals", "rentals", "updated_at"),
                         ("complaints", "complaints", "updated_at"),
                         ("providers", "providers", "updated_at"),
                         ("announcements", "announcements", "created_at"),
@@ -384,6 +433,8 @@ class ConnectaServerHandler(SimpleHTTPRequestHandler):
                             continue
                         for item in items:
                             if isinstance(item, dict) and item.get("id"):
+                                if table == "providers" and item.get("isSample") is True:
+                                    continue
                                 ts = item.get("updatedAt") or item.get("createdAt") or now_iso()
                                 conn.execute(
                                     f"INSERT OR IGNORE INTO {table} (id, data, {time_col}) VALUES (?, ?, ?)",
@@ -478,8 +529,8 @@ class ConnectaServerHandler(SimpleHTTPRequestHandler):
             with DB_LOCK:
                 conn = get_conn()
                 try:
-                    rows = conn.execute("SELECT id, data, created_at FROM notifications").fetchall()
-                    for nid, raw, ts in rows:
+                    rows = conn.execute("SELECT id, data FROM notifications").fetchall()
+                    for nid, raw in rows:
                         obj = json.loads(raw)
                         obj["read"] = True
                         conn.execute(
@@ -507,6 +558,8 @@ class ConnectaServerHandler(SimpleHTTPRequestHandler):
 
         collections = {
             "members": "updated_at",
+            "apartments": "updated_at",
+            "rentals": "updated_at",
             "complaints": "updated_at",
             "providers": "updated_at",
             "announcements": "created_at",

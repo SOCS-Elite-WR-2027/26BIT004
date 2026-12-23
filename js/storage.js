@@ -13,8 +13,29 @@
   const PROVIDERS_KEY = "connecta_providers_v1";
   const ANNOUNCEMENTS_KEY = "connecta_announcements_v1";
   const NOTIFICATIONS_KEY = "connecta_notifications_v1";
+  const APARTMENTS_KEY = "connecta_apartments_v1";
+  const RENTALS_KEY = "connecta_rentals_v1";
   const TUTORIAL_KEY = "connecta_tutorial_seen_v1";
   const SYNC_URL_KEY = "connecta_sync_url_v1";
+
+  const APARTMENT_BLUEPRINT = [
+    { building: 1, name: "Building 1", total: 10, sold: 7, unsold: 3 },
+    { building: 2, name: "Building 2", total: 10, sold: 8, unsold: 2 },
+    { building: 3, name: "Building 3", total: 10, sold: 4, unsold: 6 }
+  ];
+
+  const RENTAL_TOTAL = 6;
+  const RENTAL_OCCUPIED = 3;
+
+  const PROVIDER_QUOTAS = [
+    ["Plumbing", 2],
+    ["Electrical", 5],
+    ["Water Supply", 4],
+    ["Cleaning", 10],
+    ["Security", 6],
+    ["Carpentry", 4],
+    ["Maintenance", 5]
+  ];
 
   const COMPLAINT_CATEGORIES = [
     "Plumbing",
@@ -46,109 +67,99 @@
     { id: "emg-1098", name: "Childline", phone: "1098", desc: "Emergency support for children" }
   ];
 
-  const DEFAULT_PROVIDERS = [
-    {
-      id: "prov-plumb-1",
-      name: "Senjerimalai Plumbing Works",
-      category: "Plumbing",
-      contactPerson: "Senthil Kumar",
-      phone: "+91 98422 00101",
-      availability: "7:00 AM – 9:00 PM",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — edit with your trusted plumber number.",
-      isSample: true
-    },
-    {
-      id: "prov-elec-1",
-      name: "Sri Murugan Electricals",
-      category: "Electrical",
-      contactPerson: "Karthikeyan R",
-      phone: "+91 98422 00102",
-      availability: "24/7 Emergency Support",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — edit with your trusted electrician number.",
-      isSample: true
-    },
-    {
-      id: "prov-carp-1",
-      name: "Kovai Wood & Carpentry Works",
-      category: "Carpentry",
-      contactPerson: "Murugesan V",
-      phone: "+91 98422 00106",
-      availability: "8:00 AM – 7:00 PM",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — doors, locks, cupboards & wood repairs.",
-      isSample: true
-    },
-    {
-      id: "prov-water-1",
-      name: "Senjerimalai Water Supply Desk",
-      category: "Water Supply",
-      contactPerson: "Manikandan S",
-      phone: "+91 98422 00103",
-      availability: "6:00 AM – 8:00 PM",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — update with borewell/tanker operator number.",
-      isSample: true
-    },
-    {
-      id: "prov-clean-1",
-      name: "CleanCare Senjerimalai",
-      category: "Cleaning",
-      contactPerson: "Lakshmi P",
-      phone: "+91 98422 00104",
-      availability: "7:00 AM – 6:00 PM",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — update with apartment/street housekeeping number.",
-      isSample: true
-    },
-    {
-      id: "prov-sec-1",
-      name: "Senjerimalai Gate & Security Desk",
-      category: "Security",
-      contactPerson: "Selvam N",
-      phone: "+91 98422 00107",
-      availability: "24/7 Watchman & CCTV",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — update with apartment security cabin number.",
-      isSample: true
-    },
-    {
-      id: "prov-maint-1",
-      name: "GreenHill Maintenance Team",
-      category: "Maintenance",
-      contactPerson: "Prakash M",
-      phone: "+91 98422 00105",
-      availability: "8:00 AM – 8:00 PM",
-      area: "Senjerimalai, Coimbatore",
-      notes: "Sample local contact — carpentry, gate, pump & general repairs.",
-      isSample: true
+  function buildDefaultApartments() {
+    const now = new Date().toISOString();
+    const flats = [];
+    APARTMENT_BLUEPRINT.forEach((b) => {
+      for (let idx = 1; idx <= b.total; idx += 1) {
+        const isSold = idx <= b.sold;
+        const floorNum = Math.floor((idx - 1) / 2) + 1;
+        const flatNo = `B${b.building}-${floorNum}0${idx % 2 === 1 ? 1 : 2}`;
+        flats.push({
+          id: `apt-b${b.building}-${String(idx).padStart(2, "0")}`,
+          buildingNumber: b.building,
+          buildingName: b.name,
+          flatNumber: flatNo,
+          floor: `Floor ${floorNum}`,
+          status: isSold ? "Sold" : "Unsold",
+          ownerName: "",
+          ownerPhone: "",
+          ownerEmail: "",
+          notes: "",
+          district: DEFAULT_DISTRICT,
+          community: DEFAULT_COMMUNITY,
+          updatedAt: now
+        });
+      }
+    });
+    return flats;
+  }
+
+  function buildDefaultRentals() {
+    const now = new Date().toISOString();
+    const houses = [];
+    for (let idx = 1; idx <= RENTAL_TOTAL; idx += 1) {
+      houses.push({
+        id: `rnt-${String(idx).padStart(2, "0")}`,
+        buildingName: "Rental Building",
+        houseNumber: `R-${String(idx).padStart(2, "0")}`,
+        floor: `Floor ${Math.floor((idx - 1) / 2) + 1}`,
+        status: idx <= RENTAL_OCCUPIED ? "Occupied" : "Available",
+        familyName: "",
+        membersCount: "",
+        phone: "",
+        leaseStart: "",
+        monthlyRent: "",
+        notes: "",
+        district: DEFAULT_DISTRICT,
+        community: DEFAULT_COMMUNITY,
+        updatedAt: now
+      });
     }
-  ];
+    return houses;
+  }
+
+  function buildDefaultProviders() {
+    const now = new Date().toISOString();
+    const list = [];
+    PROVIDER_QUOTAS.forEach(([category, count]) => {
+      const slug = category.toLowerCase().replace(/\s+/g, "-");
+      for (let idx = 1; idx <= count; idx += 1) {
+        list.push({
+          id: `prov-${slug}-${String(idx).padStart(2, "0")}`,
+          category,
+          slotIndex: idx,
+          name: "",
+          contactPerson: "",
+          phone: "",
+          availability: "",
+          rating: null,
+          area: `${DEFAULT_COMMUNITY}, ${DEFAULT_DISTRICT}`,
+          notes: "",
+          isSample: false,
+          updatedAt: now
+        });
+      }
+    });
+    return list;
+  }
+
+  const DEFAULT_PROVIDERS = buildDefaultProviders();
 
   const DEFAULT_ANNOUNCEMENTS = [
     {
       id: "ann-welcome-1",
       title: "Welcome to Connecta – Senjerimalai",
-      body: "Use Connecta to manage Apartment and Individual House records under Coimbatore → Senjerimalai, report maintenance issues, notify owners or coordinators, and call local service providers directly.",
+      body: "Coimbatore → Senjerimalai community portal with 3 apartment buildings (30 flats), 1 rental building (6 houses), 36 service provider slots, issue tracking with photos, and 24×7 Emergency 112 access.",
       audience: "all",
       priority: "Info",
-      author: "Senjerimalai Coordinator",
+      author: "Connecta Admin",
       createdAt: "2026-12-23T06:00:00.000Z"
-    },
-    {
-      id: "ann-water-2",
-      title: "Scheduled Water Tank Cleaning Reminder",
-      body: "Apartment residents are requested to store drinking water before morning maintenance checks. Contact your apartment owner or the Water Supply Desk for urgent assistance.",
-      audience: "apartment",
-      priority: "Important",
-      author: "Apartment Association",
-      createdAt: "2026-12-23T07:00:00.000Z"
     },
     {
       id: "ann-emergency-3",
       title: "Emergency Helpline 112 Available 24×7",
-      body: "For medical, fire, or police emergencies anywhere in Senjerimalai, Coimbatore, open the Contacts tab or tap the SOS 112 button in the header to dial 112 immediately.",
+      body: "For medical, fire, or police emergencies anywhere in Senjerimalai, Coimbatore, tap the SOS 112 button in the header or visit Help & Support.",
       audience: "all",
       priority: "Urgent",
       author: "Community Safety Desk",
@@ -368,11 +379,17 @@
         const clean = state.members.map(sanitizeRecordShape).filter(Boolean);
         writeJsonArray(STORAGE_KEY, clean);
       }
+      if (Array.isArray(state.apartments) && state.apartments.length > 0) {
+        writeJsonArray(APARTMENTS_KEY, state.apartments);
+      }
+      if (Array.isArray(state.rentals) && state.rentals.length > 0) {
+        writeJsonArray(RENTALS_KEY, state.rentals);
+      }
       if (Array.isArray(state.complaints)) {
         writeJsonArray(COMPLAINTS_KEY, state.complaints);
       }
       if (Array.isArray(state.providers) && state.providers.length > 0) {
-        writeJsonArray(PROVIDERS_KEY, state.providers);
+        writeJsonArray(PROVIDERS_KEY, state.providers.filter((p) => p && !p.isSample));
       }
       if (Array.isArray(state.announcements) && state.announcements.length > 0) {
         writeJsonArray(ANNOUNCEMENTS_KEY, state.announcements);
@@ -401,6 +418,8 @@
         method: "POST",
         body: JSON.stringify({
           members: loadMembers(),
+          apartments: loadApartments(),
+          rentals: loadRentals(),
           complaints: loadComplaints(),
           providers: loadProviders(),
           announcements: loadAnnouncements(),
@@ -423,10 +442,93 @@
     window.localStorage.setItem(TUTORIAL_KEY, "1");
   }
 
-  function canManageRecords(user = null) {
+  function isAdmin(user = null) {
     const current = user || getCurrentResident();
-    if (!current) return false;
-    return ["Admin", "Apartment Owner", "Local Coordinator", "Community Lead"].includes(current.role);
+    return Boolean(current && current.role === "Admin");
+  }
+
+  function canManageRecords(user = null) {
+    return isAdmin(user);
+  }
+
+  /* ---------------- Apartments (3 Buildings × 10 Flats = 30 Total) ---------------- */
+  function loadApartments() {
+    if (!isStorageAvailable()) return [];
+    const raw = window.localStorage.getItem(APARTMENTS_KEY);
+    if (raw === null) {
+      const seeded = buildDefaultApartments();
+      writeJsonArray(APARTMENTS_KEY, seeded);
+      return seeded;
+    }
+    const items = readJsonArray(APARTMENTS_KEY);
+    return items.length ? items : buildDefaultApartments();
+  }
+
+  function saveApartments(list) {
+    writeJsonArray(APARTMENTS_KEY, list);
+  }
+
+  function updateApartment(id, patch) {
+    const list = loadApartments();
+    const idx = list.findIndex((f) => f.id === id);
+    if (idx === -1) return null;
+    const status = patch.status === "Unsold" ? "Unsold" : "Sold";
+    const updated = {
+      ...list[idx],
+      flatNumber: normalizeText(patch.flatNumber) || list[idx].flatNumber,
+      floor: normalizeText(patch.floor) || list[idx].floor,
+      status,
+      ownerName: status === "Unsold" ? "" : normalizeText(patch.ownerName),
+      ownerPhone: status === "Unsold" ? "" : normalizeText(patch.ownerPhone),
+      ownerEmail: status === "Unsold" ? "" : normalizeText(patch.ownerEmail).toLowerCase(),
+      notes: normalizeText(patch.notes),
+      updatedAt: new Date().toISOString()
+    };
+    list[idx] = updated;
+    saveApartments(list);
+    syncFire(`/api/apartments/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(updated) });
+    return updated;
+  }
+
+  /* ---------------- Rental Building (6 Houses: 3 Occupied, 3 Available) ---------------- */
+  function loadRentals() {
+    if (!isStorageAvailable()) return [];
+    const raw = window.localStorage.getItem(RENTALS_KEY);
+    if (raw === null) {
+      const seeded = buildDefaultRentals();
+      writeJsonArray(RENTALS_KEY, seeded);
+      return seeded;
+    }
+    const items = readJsonArray(RENTALS_KEY);
+    return items.length ? items : buildDefaultRentals();
+  }
+
+  function saveRentals(list) {
+    writeJsonArray(RENTALS_KEY, list);
+  }
+
+  function updateRental(id, patch) {
+    const list = loadRentals();
+    const idx = list.findIndex((r) => r.id === id);
+    if (idx === -1) return null;
+    const status = patch.status === "Available" ? "Available" : "Occupied";
+    const updated = {
+      ...list[idx],
+      houseNumber: normalizeText(patch.houseNumber) || list[idx].houseNumber,
+      floor: normalizeText(patch.floor) || list[idx].floor,
+      status,
+      familyName: status === "Available" ? "" : normalizeText(patch.familyName),
+      membersCount: status === "Available" ? "" : normalizeText(patch.membersCount),
+      phone: status === "Available" ? "" : normalizeText(patch.phone),
+      leaseStart: status === "Available" ? "" : normalizeText(patch.leaseStart),
+      monthlyRent: status === "Available" ? "" : normalizeText(patch.monthlyRent),
+      notes: normalizeText(patch.notes),
+      updatedAt: new Date().toISOString()
+    };
+    list[idx] = updated;
+    saveRentals(list);
+    syncFire(`/api/rentals/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(updated) });
+    return updated;
   }
 
   /* ---------------- Community Members (Apartment & Individual House) ---------------- */
@@ -837,20 +939,29 @@
     return target;
   }
 
-  /* ---------------- Local Service Providers ---------------- */
+  /* ---------------- Local Service Providers (36 Real-Entry Quota Slots) ---------------- */
+  function normalizeRating(val) {
+    if (val === "" || val === null || val === undefined) return null;
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return null;
+    return Math.min(5, Math.max(0.5, Math.round(num * 2) / 2));
+  }
+
   function loadProviders() {
     if (!isStorageAvailable()) return [];
     const raw = window.localStorage.getItem(PROVIDERS_KEY);
     if (raw === null) {
-      writeJsonArray(PROVIDERS_KEY, DEFAULT_PROVIDERS);
-      return [...DEFAULT_PROVIDERS];
+      const seeded = buildDefaultProviders();
+      writeJsonArray(PROVIDERS_KEY, seeded);
+      return seeded;
     }
-    const existing = readJsonArray(PROVIDERS_KEY);
+    const rawList = readJsonArray(PROVIDERS_KEY);
+    const existing = rawList.filter((p) => p && !p.isSample);
     const ids = new Set(existing.map((p) => p.id));
-    let changed = false;
-    DEFAULT_PROVIDERS.forEach((dp) => {
-      if (!ids.has(dp.id) && (dp.category === "Carpentry" || dp.category === "Security")) {
-        existing.push(dp);
+    let changed = existing.length !== rawList.length;
+    DEFAULT_PROVIDERS.forEach((slot) => {
+      if (!ids.has(slot.id)) {
+        existing.push({ ...slot });
         changed = true;
       }
     });
@@ -870,10 +981,12 @@
       category: COMPLAINT_CATEGORIES.includes(data.category) ? data.category : "Maintenance",
       contactPerson: normalizeText(data.contactPerson),
       phone: normalizeText(data.phone),
-      availability: normalizeText(data.availability) || "Call for timing",
+      availability: normalizeText(data.availability),
+      rating: normalizeRating(data.rating),
       area: normalizeText(data.area) || `${DEFAULT_COMMUNITY}, ${DEFAULT_DISTRICT}`,
       notes: normalizeText(data.notes),
-      isSample: false
+      isSample: false,
+      updatedAt: new Date().toISOString()
     };
     list.unshift(record);
     saveProviders(list);
@@ -891,10 +1004,12 @@
       category: COMPLAINT_CATEGORIES.includes(data.category) ? data.category : list[index].category,
       contactPerson: normalizeText(data.contactPerson),
       phone: normalizeText(data.phone),
-      availability: normalizeText(data.availability) || "Call for timing",
+      availability: normalizeText(data.availability),
+      rating: normalizeRating(data.rating),
       area: normalizeText(data.area) || `${DEFAULT_COMMUNITY}, ${DEFAULT_DISTRICT}`,
       notes: normalizeText(data.notes),
-      isSample: false
+      isSample: false,
+      updatedAt: new Date().toISOString()
     };
     list[index] = updated;
     saveProviders(list);
@@ -1112,10 +1227,12 @@
     return JSON.stringify(
       {
         app: "Connecta – Local Community (Senjerimalai, Coimbatore)",
-        version: 2,
+        version: 3,
         location: { district: DEFAULT_DISTRICT, community: DEFAULT_COMMUNITY },
         exportedAt: new Date().toISOString(),
         members: loadMembers(),
+        apartments: loadApartments(),
+        rentals: loadRentals(),
         complaints: loadComplaints(),
         providers: loadProviders(),
         announcements: loadAnnouncements(),
@@ -1160,6 +1277,12 @@
 
     // Optional v2 sections
     if (!Array.isArray(parsed) && parsed) {
+      if (Array.isArray(parsed.apartments) && parsed.apartments.length > 0) {
+        saveApartments(parsed.apartments);
+      }
+      if (Array.isArray(parsed.rentals) && parsed.rentals.length > 0) {
+        saveRentals(parsed.rentals);
+      }
       if (Array.isArray(parsed.complaints)) {
         const curC = readJsonArray(COMPLAINTS_KEY);
         const ids = new Set(curC.map((c) => c.id));
@@ -1225,6 +1348,10 @@
     DEFAULT_DISTRICT,
     DEFAULT_COMMUNITY,
     DEFAULT_LOCATION_LABEL,
+    APARTMENT_BLUEPRINT,
+    RENTAL_TOTAL,
+    RENTAL_OCCUPIED,
+    PROVIDER_QUOTAS,
     COMPLAINT_CATEGORIES,
     COMPLAINT_PRIORITIES,
     COMPLAINT_STATUSES,
@@ -1233,6 +1360,8 @@
     BACKUP_KEY,
     ACCOUNTS_KEY,
     SESSION_KEY,
+    APARTMENTS_KEY,
+    RENTALS_KEY,
     COMPLAINTS_KEY,
     PROVIDERS_KEY,
     ANNOUNCEMENTS_KEY,
@@ -1245,7 +1374,15 @@
     // Tutorial & Permissions
     hasSeenTutorial,
     markTutorialSeen,
+    isAdmin,
     canManageRecords,
+    // Apartments & Rentals
+    loadApartments,
+    saveApartments,
+    updateApartment,
+    loadRentals,
+    saveRentals,
+    updateRental,
     // Cross-Device Shared DB Sync
     getSyncUrl,
     setSyncUrl,
