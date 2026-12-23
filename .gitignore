@@ -19,5 +19,6 @@ keystore.properties
 .env
 .env.*
 
-# Logs
+# Logs & Signature Sidecars
 *.log
+*.idsig
