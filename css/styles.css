@@ -1197,6 +1197,50 @@ body {
   }
 }
 
+/* First-Time UX & Accessibility */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 200;
+  background: var(--brand-indigo);
+  color: #ffffff;
+  padding: 0.7rem 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  border-radius: 0 0 var(--radius-sm) 0;
+}
+
+.skip-link:focus {
+  left: 0;
+}
+
+.welcome-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.25rem;
+  background: var(--gradient-soft);
+  border: 1px solid rgba(79, 70, 229, 0.25);
+}
+
+.welcome-tip[hidden] {
+  display: none;
+}
+
+.welcome-steps {
+  margin: 0.25rem 0 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.field-hint {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 /* Toast Notifications */
 .toast-region {
   position: fixed;

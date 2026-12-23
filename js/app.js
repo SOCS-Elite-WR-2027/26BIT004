@@ -22,6 +22,9 @@
   const storageStatusText = document.getElementById("storageStatusText");
   const btnExportBackup = document.getElementById("btnExportBackup");
   const importBackupInput = document.getElementById("importBackupInput");
+  const welcomeTip = document.getElementById("welcomeTip");
+  const btnDismissWelcome = document.getElementById("btnDismissWelcome");
+  const WELCOME_KEY = "connecta_welcome_dismissed_v1";
   const directoryCountPill = document.getElementById("directoryCountPill");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
@@ -196,6 +199,29 @@
       storageStatusText.textContent = info.available
         ? `Persistent localStorage active • ${info.recordCount} ${info.recordCount === 1 ? "record" : "records"} stored (${(info.bytesUsed / 1024).toFixed(2)} KB) with automatic recovery backup.`
         : "Warning: Browser localStorage is unavailable. Export backups to avoid losing data.";
+    }
+  }
+
+  function bindWelcomeTip() {
+    if (!welcomeTip) return;
+    let dismissed = false;
+    try {
+      dismissed = window.localStorage.getItem(WELCOME_KEY) === "1";
+    } catch {
+      dismissed = false;
+    }
+    welcomeTip.hidden = dismissed;
+
+    if (btnDismissWelcome) {
+      btnDismissWelcome.addEventListener("click", () => {
+        welcomeTip.hidden = true;
+        try {
+          window.localStorage.setItem(WELCOME_KEY, "1");
+        } catch {
+          // ignore storage errors for UI preference
+        }
+        showToast("Tip hidden. You can always start from Quick Navigation below.", "info");
+      });
     }
   }
 
@@ -893,6 +919,7 @@
     bindEditWorkflow();
     bindDeleteWorkflow();
     bindBackupControls();
+    bindWelcomeTip();
     renderDirectory();
   });
 })();

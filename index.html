@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <a href="#mainContent" class="skip-link">Skip to main content</a>
   <div class="app-shell">
     <!-- Top Brand Header -->
     <header class="site-header">
@@ -63,7 +64,7 @@
     </section>
 
     <!-- Main Content Views -->
-    <main class="main-content container">
+    <main id="mainContent" class="main-content container">
       <!-- Toast / Status Region -->
       <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
@@ -75,6 +76,18 @@
             <p class="section-subtitle">Real-time snapshot of your local community directory and quick actions.</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Register Member</button>
+        </div>
+
+        <div id="welcomeTip" class="card welcome-tip" hidden>
+          <div>
+            <strong>New to Connecta? Start in 3 easy steps:</strong>
+            <p class="welcome-steps">
+              1. Tap <em>Register</em> to add neighbors &bull;
+              2. Open <em>Directory</em> to search, edit, or organize records &bull;
+              3. Use <em>Summary</em> to view insights and export backups.
+            </p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnDismissWelcome">Got it</button>
         </div>
 
         <div class="grid-cards kpi-grid">
@@ -152,12 +165,14 @@
               <div class="form-group">
                 <label for="regPhone">Phone Number <span class="req">*</span></label>
                 <input type="tel" id="regPhone" name="phone" placeholder="e.g., +91 98765 43210" autocomplete="tel" required>
+                <small class="field-hint">Include 7–15 digits (country code optional).</small>
                 <small class="field-error" id="err-phone"></small>
               </div>
 
               <div class="form-group">
                 <label for="regEmail">Email Address</label>
                 <input type="email" id="regEmail" name="email" placeholder="e.g., priya@example.com" autocomplete="email">
+                <small class="field-hint">Optional — helpful for community announcements.</small>
                 <small class="field-error" id="err-email"></small>
               </div>
 
@@ -189,6 +204,7 @@
               <div class="form-group">
                 <label for="regSkills">Skills / Services</label>
                 <input type="text" id="regSkills" name="skills" placeholder="e.g., First Aid, Tutoring, Plumbing">
+                <small class="field-hint">Optional — comma-separated skills neighbors can search.</small>
                 <small class="field-error" id="err-skills"></small>
               </div>
 
