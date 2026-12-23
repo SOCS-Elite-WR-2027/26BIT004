@@ -1027,6 +1027,118 @@ textarea:focus-visible {
   color: var(--text-secondary);
 }
 
+/* Comprehensive Responsive Refinements (Mobile / Tablet / Desktop) */
+html,
+body {
+  overflow-x: hidden;
+}
+
+.app-shell {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@media (max-width: 1024px) {
+  .container {
+    width: min(100% - 1.5rem, var(--container-max));
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    font-size: 15px;
+  }
+
+  .container {
+    width: min(100% - 1.25rem, var(--container-max));
+  }
+
+  .main-content {
+    padding: 1.35rem 0 2.5rem;
+  }
+
+  .section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .head-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .card {
+    padding: 1.1rem;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+  }
+
+  .stat-value {
+    font-size: 1.55rem;
+  }
+
+  .btn,
+  .nav-btn,
+  .toggle-btn {
+    min-height: 44px;
+  }
+
+  .form-actions .btn,
+  .member-card-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .member-details div {
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .member-details dd {
+    text-align: left;
+  }
+
+  .modal-backdrop {
+    align-items: flex-end;
+    padding: 0.5rem;
+  }
+
+  .modal-dialog {
+    width: 100%;
+    max-height: 92vh;
+    border-radius: var(--radius-lg) var(--radius-lg) var(--radius-md) var(--radius-md);
+  }
+}
+
+@media (max-width: 420px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-actions {
+    flex-direction: column;
+  }
+
+  .hero-actions .btn {
+    width: 100%;
+  }
+
+  .directory-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recent-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
 /* Toast Notifications */
 .toast-region {
   position: fixed;
