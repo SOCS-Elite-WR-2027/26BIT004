@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Connecta – Local Community Directory Management Application">
+  <title>Connecta – Local Community</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Brand Header -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a href="#dashboard" class="brand" data-nav="dashboard" aria-label="Connecta Home">
+          <img src="assets/icon.svg" alt="Connecta logo" class="brand-logo" width="42" height="42">
+          <div class="brand-text">
+            <span class="brand-name">Connecta</span>
+            <span class="brand-tagline">Local Community Directory</span>
+          </div>
+        </a>
+
+        <button
+          type="button"
+          class="menu-toggle"
+          id="menuToggle"
+          aria-label="Toggle navigation menu"
+          aria-expanded="false"
+          aria-controls="mainNav"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <nav class="main-nav" id="mainNav" aria-label="Primary navigation">
+          <button type="button" class="nav-btn is-active" data-nav="dashboard">Dashboard</button>
+          <button type="button" class="nav-btn" data-nav="register">Register</button>
+          <button type="button" class="nav-btn" data-nav="directory">Directory</button>
+          <button type="button" class="nav-btn" data-nav="summary">Summary</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Gradient Hero Banner -->
+    <section class="hero-banner">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <span class="hero-pill">Community Management Suite</span>
+          <h1>Connecta – Local Community</h1>
+          <p>
+            A modern, organized directory to register neighbors, keep contact details
+            accurate, search records instantly, and track community insights in one place.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button type="button" class="btn btn-light" data-nav="register">Register Member</button>
+          <button type="button" class="btn btn-outline-light" data-nav="directory">View Directory</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Content Views -->
+    <main class="main-content container">
+      <!-- Toast / Status Region -->
+      <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+
+      <!-- Dashboard View -->
+      <section id="view-dashboard" class="view is-active" aria-labelledby="dashboardHeading">
+        <div class="section-head">
+          <div>
+            <h2 id="dashboardHeading">Community Dashboard</h2>
+            <p class="section-subtitle">Overview of your local community directory and quick actions.</p>
+          </div>
+        </div>
+        <div class="grid-cards">
+          <article class="card stat-card">
+            <span class="stat-label">Directory Status</span>
+            <strong class="stat-value">Ready</strong>
+            <p class="stat-meta">Consistent gradient theme active across all screens.</p>
+          </article>
+          <article class="card stat-card">
+            <span class="stat-label">Member Records</span>
+            <strong class="stat-value" id="dashTotalPlaceholder">0</strong>
+            <p class="stat-meta">Live totals and summaries activate as records are added.</p>
+          </article>
+          <article class="card stat-card">
+            <span class="stat-label">Quick Access</span>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-nav="register">Add Member</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">Open Directory</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Register View -->
+      <section id="view-register" class="view" aria-labelledby="registerHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="registerHeading">Community Registration</h2>
+            <p class="section-subtitle">Add a new member to the local community directory.</p>
+          </div>
+        </div>
+        <div class="card">
+          <p class="placeholder-note">
+            The complete community member registration form and validation workflow will be added in Step 3.
+          </p>
+        </div>
+      </section>
+
+      <!-- Directory View -->
+      <section id="view-directory" class="view" aria-labelledby="directoryHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="directoryHeading">Community Directory</h2>
+            <p class="section-subtitle">Browse, search, update, and manage registered community members.</p>
+          </div>
+        </div>
+        <div class="card">
+          <p class="placeholder-note">
+            The interactive community directory cards, search, edit, and delete features will be added in Steps 4–8.
+          </p>
+        </div>
+      </section>
+
+      <!-- Summary View -->
+      <section id="view-summary" class="view" aria-labelledby="summaryHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="summaryHeading">Application Outcome &amp; Summary</h2>
+            <p class="section-subtitle">Current health and organized snapshot of community directory records.</p>
+          </div>
+        </div>
+        <div class="card">
+          <p class="placeholder-note">
+            Live directory summary metrics and status indicators will be added in Step 11.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span><strong>Connecta</strong> – Local Community Directory Management</span>
+        <span class="footer-meta">Clean, offline-ready local community app</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
