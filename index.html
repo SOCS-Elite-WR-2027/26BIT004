@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
   <meta name="description" content="Connecta – Local Community Directory Management Application">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Connecta – Local Community</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="css/styles.css">
@@ -239,6 +240,7 @@
               <button type="button" class="toggle-btn is-active" id="btnViewCards" data-layout="cards">Cards</button>
               <button type="button" class="toggle-btn" id="btnViewTable" data-layout="table">Table</button>
             </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnTogglePrivacy" aria-pressed="false">Mask Contacts</button>
             <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Add Member</button>
           </div>
         </div>

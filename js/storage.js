@@ -87,6 +87,9 @@
   }
 
   function importMembersJson(rawJson) {
+    if (typeof rawJson !== "string" || rawJson.length > 2 * 1024 * 1024) {
+      throw new Error("Backup file is too large (maximum 2 MB).");
+    }
     const parsed = JSON.parse(rawJson);
     const incomingList = Array.isArray(parsed)
       ? parsed
@@ -95,6 +98,9 @@
         : null;
     if (!incomingList) {
       throw new Error("Invalid backup file format. Expected a Connecta JSON export.");
+    }
+    if (incomingList.length > 5000) {
+      throw new Error("Backup contains too many records (maximum 5,000 per import).");
     }
 
     const existing = loadMembers();

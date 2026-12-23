@@ -40,6 +40,7 @@
   const directoryTableBody = document.getElementById("directoryTableBody");
   const btnViewCards = document.getElementById("btnViewCards");
   const btnViewTable = document.getElementById("btnViewTable");
+  const btnTogglePrivacy = document.getElementById("btnTogglePrivacy");
   const editModal = document.getElementById("editModal");
   const editForm = document.getElementById("editForm");
   const btnCloseEditModal = document.getElementById("btnCloseEditModal");
@@ -53,6 +54,22 @@
   let directoryLayout = "cards";
   let lastAddedId = null;
   let pendingDeleteId = null;
+  let maskContacts = false;
+
+  function maskPhone(phone) {
+    const str = String(phone || "");
+    const digits = str.replace(/\D/g, "");
+    if (!maskContacts || digits.length < 4) return str;
+    return `••••••${digits.slice(-4)}`;
+  }
+
+  function maskEmail(email) {
+    const str = String(email || "");
+    if (!maskContacts || !str.includes("@")) return str;
+    const [user, domain] = str.split("@");
+    const visible = user.slice(0, 1);
+    return `${visible}***@${domain}`;
+  }
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -383,8 +400,8 @@
           </div>
         </div>
         <dl class="member-details">
-          <div><dt>Phone</dt><dd>${escapeHtml(m.phone)}</dd></div>
-          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(m.email)}</dd></div>` : ""}
+          <div><dt>Phone</dt><dd>${escapeHtml(maskPhone(m.phone))}</dd></div>
+          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : ""}
           <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
           <div><dt>Locality</dt><dd>${escapeHtml(m.locality)}</dd></div>
           ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
@@ -478,8 +495,8 @@
           <tr class="${m.id === lastAddedId ? "is-new" : ""}" data-id="${escapeHtml(m.id)}">
             <td><strong>${escapeHtml(m.fullName)}</strong></td>
             <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
-            <td>${escapeHtml(m.phone)}</td>
-            <td>${escapeHtml(m.email || "—")}</td>
+            <td>${escapeHtml(maskPhone(m.phone))}</td>
+            <td>${escapeHtml(m.email ? maskEmail(m.email) : "—")}</td>
             <td>${escapeHtml(m.address)}, ${escapeHtml(m.locality)}</td>
             <td>${escapeHtml(m.skills || "—")}</td>
             <td>
@@ -513,15 +530,32 @@
   }
 
   function bindDirectoryToggle() {
-    [btnViewCards, btnViewTable].forEach((btn) => {
-      if (!btn) return;
-      btn.addEventListener("click", () => {
-        directoryLayout = btn.dataset.layout === "table" ? "table" : "cards";
-        if (btnViewCards) btnViewCards.classList.toggle("is-active", directoryLayout === "cards");
-        if (btnViewTable) btnViewTable.classList.toggle("is-active", directoryLayout === "table");
-        renderDirectory();
+    if (btnViewCards || btnViewTable) {
+      [btnViewCards, btnViewTable].forEach((btn) => {
+        if (!btn) return;
+        btn.addEventListener("click", () => {
+          directoryLayout = btn.dataset.layout === "table" ? "table" : "cards";
+          if (btnViewCards) btnViewCards.classList.toggle("is-active", directoryLayout === "cards");
+          if (btnViewTable) btnViewTable.classList.toggle("is-active", directoryLayout === "table");
+          renderDirectory();
+        });
       });
-    });
+    }
+
+    if (btnTogglePrivacy) {
+      btnTogglePrivacy.addEventListener("click", () => {
+        maskContacts = !maskContacts;
+        btnTogglePrivacy.setAttribute("aria-pressed", String(maskContacts));
+        btnTogglePrivacy.textContent = maskContacts ? "Show Contacts" : "Mask Contacts";
+        renderDirectory();
+        showToast(
+          maskContacts
+            ? "Privacy mode on: phone numbers and emails are masked."
+            : "Privacy mode off: contact details are visible.",
+          "info"
+        );
+      });
+    }
   }
 
   const ALLOWED_ROLES = new Set([
@@ -792,7 +826,13 @@
           return;
         }
 
-        const updated = window.ConnectaStore.updateMember(memberId, values);
+        let updated = null;
+        try {
+          updated = window.ConnectaStore.updateMember(memberId, values);
+        } catch (err) {
+          showToast(err.message || "Storage error while updating record.", "error");
+          return;
+        }
         if (!updated) {
           showToast("Unable to update record. Please try again.", "error");
           return;
@@ -844,7 +884,13 @@
       }
 
       const submitMode = event.submitter?.dataset.submitMode || "view";
-      const saved = window.ConnectaStore.addMember(values);
+      let saved = null;
+      try {
+        saved = window.ConnectaStore.addMember(values);
+      } catch (err) {
+        showToast(err.message || "Storage error while saving record.", "error");
+        return;
+      }
       lastAddedId = saved.id;
       registerForm.reset();
       renderDirectory();
@@ -906,6 +952,14 @@
       setActiveView("dashboard");
     }
   }
+
+  window.addEventListener("error", () => {
+    showToast("Something went wrong. Please refresh or export a backup.", "error");
+  });
+
+  window.addEventListener("unhandledrejection", () => {
+    showToast("An unexpected action error occurred. Your saved records are safe.", "error");
+  });
 
   window.ConnectaUI = { setActiveView, showToast, updateCounts, renderDirectory, validateMemberInput };
 
