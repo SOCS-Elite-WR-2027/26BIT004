@@ -211,6 +211,7 @@
                 <th>Email</th>
                 <th>Address &amp; Locality</th>
                 <th>Skills</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="directoryTableBody"></tbody>
@@ -241,6 +242,72 @@
         <span class="footer-meta">Clean, offline-ready local community app</span>
       </div>
     </footer>
+  </div>
+
+  <!-- Edit Member Modal -->
+  <div id="editModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editModalTitle" hidden>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="editModalTitle">Edit Community Member</h3>
+        <button type="button" class="icon-close" id="btnCloseEditModal" aria-label="Close edit dialog">&times;</button>
+      </div>
+      <form id="editForm" novalidate>
+        <input type="hidden" id="editId" name="id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="editFullName">Full Name <span class="req">*</span></label>
+            <input type="text" id="editFullName" name="fullName" required>
+            <small class="field-error" id="edit-err-fullName"></small>
+          </div>
+          <div class="form-group">
+            <label for="editPhone">Phone Number <span class="req">*</span></label>
+            <input type="tel" id="editPhone" name="phone" required>
+            <small class="field-error" id="edit-err-phone"></small>
+          </div>
+          <div class="form-group">
+            <label for="editEmail">Email Address</label>
+            <input type="email" id="editEmail" name="email">
+            <small class="field-error" id="edit-err-email"></small>
+          </div>
+          <div class="form-group">
+            <label for="editRole">Community Role <span class="req">*</span></label>
+            <select id="editRole" name="role" required>
+              <option value="Resident">Resident</option>
+              <option value="Volunteer">Volunteer</option>
+              <option value="Community Lead">Community Lead</option>
+              <option value="Emergency Contact">Emergency Contact</option>
+              <option value="Local Business">Local Business</option>
+              <option value="Senior Citizen">Senior Citizen</option>
+            </select>
+            <small class="field-error" id="edit-err-role"></small>
+          </div>
+          <div class="form-group form-group-full">
+            <label for="editAddress">Street Address / House No. <span class="req">*</span></label>
+            <input type="text" id="editAddress" name="address" required>
+            <small class="field-error" id="edit-err-address"></small>
+          </div>
+          <div class="form-group">
+            <label for="editLocality">Locality / Ward <span class="req">*</span></label>
+            <input type="text" id="editLocality" name="locality" required>
+            <small class="field-error" id="edit-err-locality"></small>
+          </div>
+          <div class="form-group">
+            <label for="editSkills">Skills / Services</label>
+            <input type="text" id="editSkills" name="skills">
+            <small class="field-error" id="edit-err-skills"></small>
+          </div>
+          <div class="form-group form-group-full">
+            <label for="editNotes">Additional Notes</label>
+            <textarea id="editNotes" name="notes" rows="3"></textarea>
+            <small class="field-error" id="edit-err-notes"></small>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+          <button type="button" class="btn btn-secondary" id="btnCancelEdit">Cancel</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <script src="js/storage.js"></script>

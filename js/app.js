@@ -15,6 +15,10 @@
   const directoryTableBody = document.getElementById("directoryTableBody");
   const btnViewCards = document.getElementById("btnViewCards");
   const btnViewTable = document.getElementById("btnViewTable");
+  const editModal = document.getElementById("editModal");
+  const editForm = document.getElementById("editForm");
+  const btnCloseEditModal = document.getElementById("btnCloseEditModal");
+  const btnCancelEdit = document.getElementById("btnCancelEdit");
 
   let directoryLayout = "cards";
   let lastAddedId = null;
@@ -112,6 +116,9 @@
               ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
               ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
             </dl>
+            <div class="member-card-actions">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+            </div>
           </article>
         `
       )
@@ -127,6 +134,11 @@
             <td>${escapeHtml(m.email || "—")}</td>
             <td>${escapeHtml(m.address)}, ${escapeHtml(m.locality)}</td>
             <td>${escapeHtml(m.skills || "—")}</td>
+            <td>
+              <div class="row-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+              </div>
+            </td>
           </tr>
         `
       )
@@ -177,13 +189,108 @@
     });
   }
 
-  function showFormErrors(form, errors) {
+  function showFormErrors(form, errors, prefix = "err-") {
     Object.entries(errors).forEach(([field, message]) => {
-      const errorEl = form.querySelector(`#err-${field}`);
+      const errorEl = form.querySelector(`#${prefix}${field}`);
       const inputEl = form.querySelector(`[name="${field}"]`);
       if (errorEl) errorEl.textContent = message;
       if (inputEl) inputEl.classList.add("is-invalid");
     });
+  }
+
+  function openEditModal(memberId) {
+    if (!editModal || !editForm || !window.ConnectaStore) return;
+    const member = window.ConnectaStore.getMemberById(memberId);
+    if (!member) {
+      showToast("Member record could not be found.", "error");
+      return;
+    }
+
+    clearFormErrors(editForm);
+    editForm.querySelector("#editId").value = member.id;
+    editForm.querySelector("#editFullName").value = member.fullName || "";
+    editForm.querySelector("#editPhone").value = member.phone || "";
+    editForm.querySelector("#editEmail").value = member.email || "";
+    editForm.querySelector("#editRole").value = member.role || "Resident";
+    editForm.querySelector("#editAddress").value = member.address || "";
+    editForm.querySelector("#editLocality").value = member.locality || "";
+    editForm.querySelector("#editSkills").value = member.skills || "";
+    editForm.querySelector("#editNotes").value = member.notes || "";
+
+    editModal.hidden = false;
+    editForm.querySelector("#editFullName").focus();
+  }
+
+  function closeEditModal() {
+    if (!editModal) return;
+    editModal.hidden = true;
+  }
+
+  function bindEditWorkflow() {
+    const viewDirectory = document.getElementById("view-directory");
+    if (viewDirectory) {
+      viewDirectory.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-action='edit']");
+        if (!btn) return;
+        openEditModal(btn.dataset.id);
+      });
+    }
+
+    if (btnCloseEditModal) btnCloseEditModal.addEventListener("click", closeEditModal);
+    if (btnCancelEdit) btnCancelEdit.addEventListener("click", closeEditModal);
+
+    if (editModal) {
+      editModal.addEventListener("click", (event) => {
+        if (event.target === editModal) closeEditModal();
+      });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && editModal && !editModal.hidden) {
+        closeEditModal();
+      }
+    });
+
+    if (editForm && window.ConnectaStore) {
+      editForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(editForm);
+
+        const formData = new FormData(editForm);
+        const memberId = String(formData.get("id") || "");
+        const values = {
+          fullName: String(formData.get("fullName") || ""),
+          phone: String(formData.get("phone") || ""),
+          email: String(formData.get("email") || ""),
+          role: String(formData.get("role") || "Resident"),
+          address: String(formData.get("address") || ""),
+          locality: String(formData.get("locality") || ""),
+          skills: String(formData.get("skills") || ""),
+          notes: String(formData.get("notes") || "")
+        };
+
+        const errors = validateMemberInput(values);
+        if (Object.keys(errors).length > 0) {
+          showFormErrors(editForm, errors, "edit-err-");
+          showToast("Please fix the highlighted fields before updating.", "error");
+          return;
+        }
+
+        const updated = window.ConnectaStore.updateMember(memberId, values);
+        if (!updated) {
+          showToast("Unable to update record. Please try again.", "error");
+          return;
+        }
+
+        lastAddedId = updated.id;
+        closeEditModal();
+        renderDirectory();
+        showToast(`${updated.fullName}'s details have been updated.`, "success");
+        window.setTimeout(() => {
+          if (lastAddedId === updated.id) lastAddedId = null;
+        }, 2200);
+      });
+    }
   }
 
   function bindRegistrationForm() {
@@ -275,6 +382,7 @@
     bindNavigation();
     bindRegistrationForm();
     bindDirectoryToggle();
+    bindEditWorkflow();
     renderDirectory();
   });
 })();

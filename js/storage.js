@@ -46,10 +46,40 @@
     return record;
   }
 
+  function getMemberById(id) {
+    return loadMembers().find((member) => member.id === id) || null;
+  }
+
+  function updateMember(id, data) {
+    const members = loadMembers();
+    const index = members.findIndex((member) => member.id === id);
+    if (index === -1) return null;
+
+    const existing = members[index];
+    const updated = {
+      ...existing,
+      fullName: data.fullName.trim(),
+      phone: data.phone.trim(),
+      email: (data.email || "").trim(),
+      address: data.address.trim(),
+      locality: data.locality.trim(),
+      role: data.role || existing.role || "Resident",
+      skills: (data.skills || "").trim(),
+      notes: (data.notes || "").trim(),
+      updatedAt: new Date().toISOString()
+    };
+
+    members[index] = updated;
+    saveMembers(members);
+    return updated;
+  }
+
   window.ConnectaStore = {
     STORAGE_KEY,
     loadMembers,
     saveMembers,
-    addMember
+    addMember,
+    getMemberById,
+    updateMember
   };
 })();
