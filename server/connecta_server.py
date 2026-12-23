@@ -95,25 +95,76 @@ def build_default_rentals() -> list[dict]:
     return houses
 
 
+DEMO_PROVIDERS = [
+    # Plumbing (2)
+    ("prov-plumbing-01", "Plumbing", 1, "Demo PipeCare Solutions", "Arjun Demo", "00100 10001", "Available Today", "7:00 AM – 9:00 PM", 4.8, 12, "Fixed a kitchen sink leak quickly and left the floor clean. (Demo review)"),
+    ("prov-plumbing-02", "Plumbing", 2, "Demo FlowFix Plumbers", "Vikram Demo", "00100 10002", "Available Today", "8:00 AM – 8:00 PM", 4.4, 9, "Replaced bathroom taps neatly at a fair price. (Demo review)"),
+    # Electrical (5)
+    ("prov-electrical-01", "Electrical", 1, "Demo SparkSafe Electricals", "Kiran Demo", "00100 20001", "24/7 Duty", "24/7 Emergency", 4.9, 15, "Restored tripped MCB board within 20 minutes. (Demo review)"),
+    ("prov-electrical-02", "Electrical", 2, "Demo BrightWire Tech", "Naveen Demo", "00100 20002", "Available Today", "8:00 AM – 8:00 PM", 4.5, 11, "Installed ceiling fans and checked earthing safely. (Demo review)"),
+    ("prov-electrical-03", "Electrical", 3, "Demo PowerGrid Electric", "Rohan Demo", "00100 20003", "Available Today", "7:30 AM – 9:00 PM", 4.6, 8, "Good work on corridor LED lighting replacement. (Demo review)"),
+    ("prov-electrical-04", "Electrical", 4, "Demo VoltCare Services", "Harish Demo", "00100 20004", "By Appointment", "9:00 AM – 6:30 PM", 4.2, 7, "Helpful inverter wiring inspection and labeling. (Demo review)"),
+    ("prov-electrical-05", "Electrical", 5, "Demo CircuitLine Works", "Dinesh Demo", "00100 20005", "Available Today", "8:00 AM – 9:30 PM", 4.4, 10, "Resolved socket overload issue cleanly. (Demo review)"),
+    # Water Supply (4)
+    ("prov-water-supply-01", "Water Supply", 1, "Demo ClearDrop Tankers", "Surya Demo", "00100 30001", "Available Today", "6:00 AM – 8:00 PM", 4.7, 14, "Morning tanker reached on schedule during peak summer. (Demo review)"),
+    ("prov-water-supply-02", "Water Supply", 2, "Demo AquaLine Water Desk", "Mohan Demo", "00100 30002", "Available Today", "6:30 AM – 7:30 PM", 4.5, 10, "Quick response for overhead tank refill request. (Demo review)"),
+    ("prov-water-supply-03", "Water Supply", 3, "Demo PureFlow Motors", "Pravin Demo", "00100 30003", "By Appointment", "7:00 AM – 6:00 PM", 4.3, 6, "Checked borewell motor valve and pressure line. (Demo review)"),
+    ("prov-water-supply-04", "Water Supply", 4, "Demo HillSpring Supply", "Balaji Demo", "00100 30004", "Available Today", "5:30 AM – 8:30 PM", 4.6, 11, "Consistent timing and polite delivery staff. (Demo review)"),
+    # Cleaning (10)
+    ("prov-cleaning-01", "Cleaning", 1, "Demo FreshHome Cleaning", "Kavya Demo", "00100 40001", "Available Today", "7:00 AM – 5:00 PM", 4.9, 18, "Spotless staircase and lobby sweeping every morning. (Demo review)"),
+    ("prov-cleaning-02", "Cleaning", 2, "Demo ShineSpace Team", "Meera Demo", "00100 40002", "Available Today", "7:30 AM – 6:00 PM", 4.7, 13, "Deep cleaned water sump thoroughly and carefully. (Demo review)"),
+    ("prov-cleaning-03", "Cleaning", 3, "Demo EcoSweep Crew", "Divya Demo", "00100 40003", "Available Today", "6:30 AM – 4:30 PM", 4.5, 9, "Regular waste segregation and corridor mopping. (Demo review)"),
+    ("prov-cleaning-04", "Cleaning", 4, "Demo NeatNest Services", "Anitha Demo", "00100 40004", "Available Today", "8:00 AM – 6:00 PM", 4.6, 10, "Polite staff and eco-safe cleaning liquids used. (Demo review)"),
+    ("prov-cleaning-05", "Cleaning", 5, "Demo GreenBroom Care", "Revathi Demo", "00100 40005", "By Appointment", "8:00 AM – 5:00 PM", 4.3, 7, "Good terrace wash and drain clearing before rain. (Demo review)"),
+    ("prov-cleaning-06", "Cleaning", 6, "Demo SparkleFloor Crew", "Priya Demo", "00100 40006", "Available Today", "7:00 AM – 5:30 PM", 4.8, 11, "Left apartment parking area neat and dust-free. (Demo review)"),
+    ("prov-cleaning-07", "Cleaning", 7, "Demo PureCorner Cleaners", "Nisha Demo", "00100 40007", "Available Today", "8:00 AM – 6:00 PM", 4.4, 8, "Reliable weekend deep-cleaning support. (Demo review)"),
+    ("prov-cleaning-08", "Cleaning", 8, "Demo BrightLobby Team", "Deepa Demo", "00100 40008", "Available Today", "7:00 AM – 4:00 PM", 4.5, 9, "Consistent timing and careful with glass railings. (Demo review)"),
+    ("prov-cleaning-09", "Cleaning", 9, "Demo TidyWing Helpers", "Geetha Demo", "00100 40009", "By Appointment", "9:00 AM – 6:00 PM", 4.2, 6, "Handled post-repair dust cleanup efficiently. (Demo review)"),
+    ("prov-cleaning-10", "Cleaning", 10, "Demo CleanVista Care", "Sangeetha Demo", "00100 40010", "Available Today", "7:30 AM – 5:30 PM", 4.6, 12, "Friendly team and great attention to corners. (Demo review)"),
+    # Security (6)
+    ("prov-security-01", "Security", 1, "Demo WatchGuard Gate 1", "Rajan Demo", "00100 50001", "24/7 Duty", "Day Shift 6 AM – 6 PM", 4.8, 14, "Alert visitor log checks and courteous greeting. (Demo review)"),
+    ("prov-security-02", "Security", 2, "Demo NightShield Patrol", "Suresh Demo", "00100 50002", "24/7 Duty", "Night Shift 6 PM – 6 AM", 4.7, 12, "Regular night rounds around all 3 buildings. (Demo review)"),
+    ("prov-security-03", "Security", 3, "Demo SafeGate Team A", "Mahesh Demo", "00100 50003", "24/7 Duty", "24/7 Rotating Duty", 4.5, 9, "Coordinates parcel deliveries smoothly at gate. (Demo review)"),
+    ("prov-security-04", "Security", 4, "Demo SentinelWatch Desk", "Gopal Demo", "00100 50004", "24/7 Duty", "Day Shift 7 AM – 7 PM", 4.4, 8, "Quick response when parking gate sensor beeped. (Demo review)"),
+    ("prov-security-05", "Security", 5, "Demo ShieldLine Patrol", "Vinod Demo", "00100 50005", "24/7 Duty", "Night Shift 7 PM – 7 AM", 4.6, 10, "Keeps CCTV checks updated and reports issues promptly. (Demo review)"),
+    ("prov-security-06", "Security", 6, "Demo CareGuard Post 2", "Ashok Demo", "00100 50006", "Available Today", "8:00 AM – 8:00 PM", 4.3, 7, "Helpful directing visitors to the rental building. (Demo review)"),
+    # Carpentry (4)
+    ("prov-carpentry-01", "Carpentry", 1, "Demo WoodCraft Repairs", "Sathish Demo", "00100 60001", "Available Today", "8:00 AM – 7:00 PM", 4.7, 11, "Aligned main door frame and replaced hinges cleanly. (Demo review)"),
+    ("prov-carpentry-02", "Carpentry", 2, "Demo TimberFix Works", "Manoj Demo", "00100 60002", "By Appointment", "9:00 AM – 6:30 PM", 4.5, 8, "Repaired modular kitchen cabinet drawer smoothly. (Demo review)"),
+    ("prov-carpentry-03", "Carpentry", 3, "Demo LockAndLatch Wood", "Ganesh Demo", "00100 60003", "Available Today", "8:30 AM – 7:30 PM", 4.4, 7, "Quick bedroom door lock replacement with spare keys. (Demo review)"),
+    ("prov-carpentry-04", "Carpentry", 4, "Demo FineGrain Joinery", "Deepak Demo", "00100 60004", "By Appointment", "9:00 AM – 6:00 PM", 4.6, 9, "Neat balcony wooden grill repair and polish. (Demo review)"),
+    # Maintenance (5)
+    ("prov-maintenance-01", "Maintenance", 1, "Demo AllFix Maintenance", "Karthi Demo", "00100 70001", "Available Today", "7:30 AM – 8:30 PM", 4.8, 16, "Handled lift lobby latch, drain & paint touch-up together. (Demo review)"),
+    ("prov-maintenance-02", "Maintenance", 2, "Demo HandyCrew Care", "Vignesh Demo", "00100 70002", "Available Today", "8:00 AM – 7:30 PM", 4.5, 10, "Reliable general upkeep across apartments and rentals. (Demo review)"),
+    ("prov-maintenance-03", "Maintenance", 3, "Demo BuildRight Support", "Sanjay Demo", "00100 70003", "By Appointment", "9:00 AM – 6:30 PM", 4.4, 8, "Fixed terrace waterproofing cracks before monsoon. (Demo review)"),
+    ("prov-maintenance-04", "Maintenance", 4, "Demo QuickPatch Team", "Ajay Demo", "00100 70004", "Available Today", "8:00 AM – 8:00 PM", 4.3, 7, "Prompt gate welding and compound wall repair. (Demo review)"),
+    ("prov-maintenance-05", "Maintenance", 5, "Demo CarePoint Repairs", "Pradeep Demo", "00100 70005", "Available Today", "7:00 AM – 8:00 PM", 4.6, 12, "Well-organized team that communicates arrival time. (Demo review)"),
+]
+
+
 def build_default_providers() -> list[dict]:
+    ts = now_iso()
     providers = []
-    for category, count in PROVIDER_QUOTAS:
-        slug = category.lower().replace(" ", "-")
-        for idx in range(1, count + 1):
-            providers.append({
-                "id": f"prov-{slug}-{idx:02d}",
-                "category": category,
-                "slotIndex": idx,
-                "name": "",
-                "contactPerson": "",
-                "phone": "",
-                "availability": "",
-                "rating": None,
-                "area": f"{DEFAULT_COMMUNITY}, {DEFAULT_DISTRICT}",
-                "notes": "",
-                "isSample": False,
-                "updatedAt": now_iso(),
-            })
+    for pid, category, slot_idx, name, contact, phone, avail_status, hours, rating, rev_count, review in DEMO_PROVIDERS:
+        providers.append({
+            "id": pid,
+            "category": category,
+            "slotIndex": slot_idx,
+            "name": name,
+            "contactPerson": contact,
+            "phone": phone,
+            "availabilityStatus": avail_status,
+            "availability": hours,
+            "rating": rating,
+            "reviewCount": rev_count,
+            "review": review,
+            "area": f"{DEFAULT_COMMUNITY}, {DEFAULT_DISTRICT}",
+            "notes": "DEMO profile & fictional review — replace with verified local contact anytime.",
+            "isDemo": True,
+            "isDemoRating": True,
+            "isSample": False,
+            "updatedAt": ts,
+        })
     return providers
 
 
@@ -239,13 +290,28 @@ def init_db() -> None:
                         (house["id"], json.dumps(house), house["updatedAt"]),
                     )
 
-            # Ensure exact 36 real-entry provider slots exist (never overwrite admin-entered data)
-            if conn.execute("SELECT COUNT(*) FROM providers").fetchone()[0] == 0:
-                for p in build_default_providers():
+            # Ensure exact 36 demo provider slots exist; fill ONLY blank slots without overwriting admin entries
+            default_map = {p["id"]: p for p in build_default_providers()}
+            cur_rows = conn.execute("SELECT id, data FROM providers").fetchall()
+            if len(cur_rows) == 0:
+                for p in default_map.values():
                     conn.execute(
                         "INSERT OR IGNORE INTO providers (id, data, updated_at) VALUES (?, ?, ?)",
                         (p["id"], json.dumps(p), p["updatedAt"]),
                     )
+            else:
+                for pid, raw in cur_rows:
+                    if pid in default_map:
+                        try:
+                            obj = json.loads(raw)
+                        except json.JSONDecodeError:
+                            obj = {}
+                        if not obj.get("name") and not obj.get("phone"):
+                            d = default_map[pid]
+                            conn.execute(
+                                "UPDATE providers SET data = ?, updated_at = ? WHERE id = ?",
+                                (json.dumps(d), d["updatedAt"], pid),
+                            )
 
             if conn.execute("SELECT COUNT(*) FROM announcements").fetchone()[0] == 0:
                 for a in DEFAULT_ANNOUNCEMENTS:

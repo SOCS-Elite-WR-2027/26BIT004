@@ -59,10 +59,16 @@ Student repository - Akshaya T - 26BIT004
 - **Strict Access Restrictions:** Removed `Add Member` from Home/Dashboard and Directory; only `Admin` can add, edit, or delete records; personal phone numbers of owners and rental residents are hidden from residents; Call Portal & Help allow calling **service providers and emergency 112 only**
 - **Dashboard Charts:** Added inline SVG donut charts (Apartment Sales, Rental Occupancy) and bar charts (Building 1–3 sales, Service Provider quotas)
 
+## Added in v1.0.6
+- **36 Fictional Demo Service Providers:** Exact counts across all 7 categories (`Plumbing: 2`, `Electrical: 5`, `Water Supply: 4`, `Cleaning: 10`, `Security: 6`, `Carpentry: 4`, `Maintenance: 5`) using clearly labelled `DEMO` names, demo phone numbers starting with `0` (`00100 10001`–`00100 70005`), sample star ratings out of `5` (`DEMO RATING`), and fictional resident reviews (`Sample demo review — will update with real resident feedback`)
+- **Interactive Category Call Portal:** Dedicated gradient icon category cards showing provider count, average demo rating, and availability — tap any category (e.g., **Plumbing**) to view every provider separately with individual `Call Now` buttons, `← All Categories`, and quick category switcher pills
+- **Compact Mobile Emergency Grid:** Clean 3×2 tile layout for `112`, `100`, `101`, `108`, `181`, and `1098` alongside the primary `Call 112 Now` button
+- **Strict Restrictions Preserved:** Apartment owners & rental residents stay private (no phone numbers, no calling options), no `Add Member` on Home or Directory, and Admin-only record management
+
 ## Verification & APK Delivery
 - Run tests: `python tests/verify_connecta.py`
 - Rebuild signed APK: `powershell -ExecutionPolicy Bypass -File scripts/build_apk.ps1`
 - Start shared DB + Web + APK server: `python server/connecta_server.py`
 - Standalone APK-only server: `python scripts/serve_apk.py`
-- Direct APK path: `apk/Connecta.apk` (`349,315 bytes`, SHA-256 `cb5a0c09f96cc16936bc88a777cdc5017eef16531dca32226a61f7e13ff87f31`)
+- Direct APK path: `apk/Connecta.apk` (`373,891 bytes`, SHA-256 `90e3a3239ba72be3cda92754947c02f0b8ddc9c6d0a50d5c3542e537fe4171a4`)
 

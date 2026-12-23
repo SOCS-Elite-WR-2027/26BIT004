@@ -2810,3 +2810,232 @@ body {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Beautiful Interactive Call Portal & Demo Review Styling
+   ============================================================ */
+
+.service-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.service-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  text-align: left;
+  padding: 1.15rem;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--border-subtle);
+  background: linear-gradient(165deg, #ffffff 0%, #f8fafc 100%);
+  color: var(--text-primary);
+  font: inherit;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), box-shadow var(--transition), border-color var(--transition);
+}
+
+.service-cat-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--brand-indigo);
+  box-shadow: var(--shadow-md);
+}
+
+.service-cat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.service-cat-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gradient-primary);
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(79, 70, 229, 0.25);
+}
+
+.service-cat-card h4 {
+  margin: 0.25rem 0 0;
+  font-size: 1.08rem;
+  font-weight: 800;
+}
+
+.service-cat-count {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  border-radius: var(--radius-pill);
+  background: rgba(79, 70, 229, 0.1);
+  color: var(--brand-indigo);
+}
+
+.service-cat-meta {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.service-cat-cta {
+  margin-top: auto;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--brand-indigo);
+}
+
+.call-detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.9rem;
+}
+
+.call-quick-pills {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.provider-card {
+  background: #ffffff;
+  border: 1.5px solid var(--border-subtle);
+  border-top: 4px solid var(--brand-indigo);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.provider-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.demo-tag {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.14rem 0.48rem;
+  border-radius: var(--radius-pill);
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+}
+
+.avail-badge {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.16rem 0.52rem;
+  border-radius: var(--radius-pill);
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.avail-badge.is-duty {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.avail-badge.is-appt {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.avail-badge.is-off {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.provider-phone-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: var(--bg-muted);
+  border: 1px solid var(--border-subtle);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.review-box {
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  border-left: 3px solid #f59e0b;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.review-label {
+  display: block;
+  font-style: normal;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #92400e;
+  margin-top: 0.2rem;
+}
+
+@media (max-width: 640px) {
+  .emergency-panel {
+    padding: 0.9rem;
+  }
+
+  .emergency-head {
+    margin-bottom: 0.7rem;
+  }
+
+  .emergency-head h3 {
+    font-size: 1.05rem;
+  }
+
+  .emergency-head p {
+    font-size: 0.8rem;
+  }
+
+  .emergency-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .emergency-card {
+    padding: 0.5rem 0.4rem;
+    text-align: center;
+    gap: 0.1rem;
+  }
+
+  .emergency-card-num {
+    font-size: 1.08rem;
+  }
+
+  .emergency-card strong {
+    font-size: 0.68rem;
+    line-height: 1.15;
+  }
+
+  .emergency-card-desc {
+    display: none;
+  }
+}
+
+.provider-call-btn {
+  width: 100%;
+  justify-content: center;
+}

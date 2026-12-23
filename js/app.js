@@ -151,6 +151,13 @@
   const ownersContactsList = document.getElementById("ownersContactsList");
   const providersList = document.getElementById("providersList");
   const providerCategoryFilter = document.getElementById("providerCategoryFilter");
+  const providerCategoryCards = document.getElementById("providerCategoryCards");
+  const callCategorySection = document.getElementById("callCategorySection");
+  const callProvidersSection = document.getElementById("callProvidersSection");
+  const callDetailTitle = document.getElementById("callDetailTitle");
+  const callDetailSubtitle = document.getElementById("callDetailSubtitle");
+  const callQuickPills = document.getElementById("callQuickPills");
+  const btnBackToCategories = document.getElementById("btnBackToCategories");
   const btnAddProvider = document.getElementById("btnAddProvider");
 
   // Alerts (Announcements & Notifications)
@@ -249,6 +256,7 @@
   let directoryLayout = "cards";
   let propertyFilter = "apartments30";
   let buildingFilter = "ALL";
+  let activeCallCategory = null; // null = category cards grid, string = selected category
   let complaintPropFilter = "ALL";
   let lastAddedId = null;
   let maskContacts = false;
@@ -1680,35 +1688,59 @@
       .join("");
   }
 
-  function renderStars(rating) {
+  const CATEGORY_ICONS = {
+    Plumbing: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z"/></svg>',
+    Electrical: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+    "Water Supply": '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0z"/></svg>',
+    Cleaning: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.9 5.8H20l-4.9 3.6 1.9 5.8L12 14.6 7 18.2l1.9-5.8L4 8.8h6.1z"/></svg>',
+    Security: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 9.7-8 11-4.6-1.3-8-6-8-11V6l8-4z"/></svg>',
+    Carpentry: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21l9-9M12.5 5.5l6 6M15 3l6 6-3 3-6-6z"/></svg>',
+    Maintenance: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>'
+  };
+
+  function renderStars(rating, isDemoRating = false, reviewCount = 0) {
     if (rating === null || rating === undefined || rating === "" || !Number.isFinite(Number(rating))) {
       return '<div class="rating-row"><span class="rating-text">Not rated yet</span></div>';
     }
     const val = Math.min(5, Math.max(0, Number(rating)));
     const full = Math.round(val);
     const stars = "★".repeat(full) + "☆".repeat(Math.max(0, 5 - full));
-    return `<div class="rating-row"><span class="stars-display" aria-label="${val} out of 5 stars">${stars}</span><span class="rating-text">${val.toFixed(1)} / 5</span></div>`;
+    const revSuffix = reviewCount ? ` (${reviewCount} ${isDemoRating ? "demo" : "reviews"})` : "";
+    return `<div class="rating-row"><span class="stars-display" aria-label="${val} out of 5 stars">${stars}</span><span class="rating-text">${val.toFixed(1)} / 5${escapeHtml(revSuffix)}</span>${isDemoRating ? '<span class="demo-tag">Demo Rating</span>' : ""}</div>`;
+  }
+
+  function availabilityBadgeClass(status) {
+    const s = String(status || "").toLowerCase();
+    if (s.includes("24/7")) return "is-duty";
+    if (s.includes("appointment")) return "is-appt";
+    if (s.includes("unavailable")) return "is-off";
+    return "";
   }
 
   function renderProviderCard(p, showAdminActions = false) {
     const filled = Boolean((p.name || "").trim() || (p.phone || "").trim());
     const href = sanitizeTelHref(p.phone);
     const displayName = p.name || `${p.category} Member ${p.slotIndex || ""}`.trim();
+    const availStatus = p.availabilityStatus || (filled ? "Available Today" : "Not Set");
     return `
-      <div class="contact-card${filled ? "" : " slot-pending"}" data-id="${escapeHtml(p.id)}">
+      <div class="contact-card provider-card${filled ? "" : " slot-pending"}" data-id="${escapeHtml(p.id)}">
         <div class="contact-card-head">
           <div>
             <h4>${escapeHtml(displayName)}</h4>
-            <span class="role-badge">${escapeHtml(p.category)}</span>
+            <div class="provider-badges">
+              <span class="role-badge">${escapeHtml(p.category)}</span>
+              <span class="avail-badge ${availabilityBadgeClass(availStatus)}">${escapeHtml(availStatus)}</span>
+              ${p.isDemo ? '<span class="demo-tag">Demo</span>' : ""}
+            </div>
           </div>
           ${filled ? "" : '<span class="slot-tag">Awaiting Admin</span>'}
         </div>
-        ${renderStars(p.rating)}
-        <div class="contact-meta">${filled ? `<strong>${escapeHtml(p.contactPerson || "Contact")}</strong> &bull; ${escapeHtml(p.phone || "No phone entered")}` : "No real contact entered yet."}</div>
-        <div class="contact-meta">${escapeHtml(p.availability || "Availability not set")} &bull; ${escapeHtml(p.area || "Senjerimalai, Coimbatore")}</div>
-        ${p.notes ? `<div class="contact-meta">${escapeHtml(p.notes)}</div>` : ""}
+        ${renderStars(p.rating, Boolean(p.isDemoRating), Number(p.reviewCount || 0))}
+        <div class="contact-meta"><strong>${escapeHtml(p.contactPerson || "Contact")}</strong> &bull; ${escapeHtml(p.availability || "Timing not set")}</div>
+        ${filled && p.phone ? `<div class="provider-phone-box"><span>${escapeHtml(p.phone)}</span>${p.isDemo ? '<span class="demo-tag">Demo No.</span>' : ""}</div>` : '<div class="contact-meta">No phone number entered yet.</div>'}
+        ${p.review ? `<div class="review-box">"${escapeHtml(p.review)}"<span class="review-label">${p.isDemoRating ? "Sample demo review — will update with real resident feedback" : "Resident review"}</span></div>` : ""}
         <div class="card-actions">
-          ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call Provider</a>` : ""}
+          ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm provider-call-btn">Call Now (${escapeHtml(p.phone)})</a>` : ""}
           ${showAdminActions ? `<button type="button" class="btn btn-secondary btn-sm" data-prov-action="edit" data-id="${escapeHtml(p.id)}">${filled ? "Edit" : "Enter Details"}</button>
           <button type="button" class="btn btn-danger-outline btn-sm" data-prov-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>` : ""}
         </div>
@@ -1716,10 +1748,65 @@
     `;
   }
 
+  function renderCategoryCards(allProviders) {
+    if (!providerCategoryCards) return;
+    providerCategoryCards.innerHTML = Store.PROVIDER_QUOTAS.map(([cat]) => {
+      const list = allProviders.filter((p) => p.category === cat);
+      const rated = list.filter((p) => p.rating != null && Number.isFinite(Number(p.rating)));
+      const avg = rated.length
+        ? (rated.reduce((s, x) => s + Number(x.rating), 0) / rated.length).toFixed(1)
+        : null;
+      const avail = list.filter((p) => !String(p.availabilityStatus || "").toLowerCase().includes("unavailable")).length;
+      const hasDemo = list.some((p) => p.isDemoRating);
+      return `
+        <button type="button" class="service-cat-card" data-open-cat="${escapeHtml(cat)}">
+          <div class="service-cat-top">
+            <span class="service-cat-icon" aria-hidden="true">${CATEGORY_ICONS[cat] || CATEGORY_ICONS.Maintenance}</span>
+            <span class="service-cat-count">${list.length} ${list.length === 1 ? "provider" : "providers"}</span>
+          </div>
+          <h4>${escapeHtml(cat)}</h4>
+          ${avg ? `<div class="rating-row"><span class="stars-display">★</span><span class="rating-text">${avg} / 5 avg</span>${hasDemo ? '<span class="demo-tag">Demo</span>' : ""}</div>` : '<div class="rating-text">No ratings yet</div>'}
+          <div class="service-cat-meta">${avail} available &bull; Senjerimalai</div>
+          <span class="service-cat-cta">View ${list.length} &amp; Call &rarr;</span>
+        </button>
+      `;
+    }).join("");
+  }
+
   function renderContacts() {
     if (!Store) return;
     renderEmergencyGrid();
     const admin = Store.isAdmin();
+    const allProviders = Store.loadProviders();
+
+    renderCategoryCards(allProviders);
+
+    if (callCategorySection && callProvidersSection) {
+      const showingDetail = Boolean(activeCallCategory);
+      callCategorySection.hidden = showingDetail;
+      callProvidersSection.hidden = !showingDetail;
+
+      if (showingDetail) {
+        const isAll = activeCallCategory === "ALL";
+        const shown = isAll ? allProviders : allProviders.filter((p) => p.category === activeCallCategory);
+        if (callDetailTitle) callDetailTitle.textContent = isAll ? "All Service Providers" : `${activeCallCategory} Providers`;
+        if (callDetailSubtitle) {
+          callDetailSubtitle.textContent = `${shown.length} ${shown.length === 1 ? "provider" : "providers"} available — choose one to call directly (demo numbers start with 0).`;
+        }
+        if (providerCategoryFilter) providerCategoryFilter.value = activeCallCategory;
+        if (callQuickPills) {
+          callQuickPills.innerHTML = Store.PROVIDER_QUOTAS.map(([cat]) => {
+            const cnt = allProviders.filter((p) => p.category === cat).length;
+            return `<button type="button" class="segment-btn${activeCallCategory === cat ? " is-active" : ""}" data-open-cat="${escapeHtml(cat)}">${escapeHtml(cat)} <span class="seg-count">${cnt}</span></button>`;
+          }).join("");
+        }
+        if (providersList) {
+          providersList.innerHTML = shown.length
+            ? shown.map((p) => renderProviderCard(p, admin)).join("")
+            : '<p class="placeholder-note">No service providers in this category yet.</p>';
+        }
+      }
+    }
 
     // STRICT PRIVACY: NO owner/coordinator/resident personal phone numbers or call buttons in Call Portal or Help!
     if (ownersContactsList) ownersContactsList.innerHTML = "";
@@ -1744,18 +1831,23 @@
     }
 
     if (helpProvidersList) {
-      const configured = Store.loadProviders().filter((p) => Boolean((p.name || "").trim() || (p.phone || "").trim()));
-      helpProvidersList.innerHTML = configured.length
-        ? configured.map((p) => renderProviderCard(p, false)).join("")
-        : '<p class="placeholder-note">Real service provider numbers will appear here once entered by the Admin.</p>';
-    }
-
-    if (providersList) {
-      const cat = providerCategoryFilter?.value || "ALL";
-      const providers = Store.getProvidersByCategory(cat);
-      providersList.innerHTML = providers.length
-        ? providers.map((p) => renderProviderCard(p, admin)).join("")
-        : '<p class="placeholder-note">No service providers in this category yet.</p>';
+      helpProvidersList.innerHTML = Store.PROVIDER_QUOTAS.map(([cat]) => {
+        const list = allProviders.filter((p) => p.category === cat);
+        const rated = list.filter((p) => p.rating != null);
+        const avg = rated.length ? `${(rated.reduce((s, x) => s + Number(x.rating), 0) / rated.length).toFixed(1)} ★` : "Not rated";
+        return `
+          <div class="contact-card">
+            <div class="contact-card-head">
+              <h4>${escapeHtml(cat)}</h4>
+              <span class="role-badge">${list.length} providers</span>
+            </div>
+            <div class="contact-meta">Average: ${escapeHtml(avg)} (Demo ratings)</div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-help-cat="${escapeHtml(cat)}">View &amp; Call ${escapeHtml(cat)}</button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
   }
 
@@ -1767,15 +1859,17 @@
     if (!providerModal || !providerForm) return;
     clearFormErrors(providerForm);
     if (providerModalTitle) {
-      providerModalTitle.textContent = provider ? `Edit ${provider.category} Slot` : "Add Service Provider";
+      providerModalTitle.textContent = provider ? `Edit ${provider.category} Provider` : "Add Service Provider";
     }
     providerForm.querySelector("#provId").value = provider?.id || "";
     providerForm.querySelector("#provName").value = provider?.name || "";
-    providerForm.querySelector("#provCategory").value = provider?.category || "Plumbing";
+    providerForm.querySelector("#provCategory").value = provider?.category || (activeCallCategory && activeCallCategory !== "ALL" ? activeCallCategory : "Plumbing");
     providerForm.querySelector("#provContactPerson").value = provider?.contactPerson || "";
     providerForm.querySelector("#provPhone").value = provider?.phone || "";
     providerForm.querySelector("#provRating").value = provider?.rating != null ? String(provider.rating) : "";
+    providerForm.querySelector("#provAvailabilityStatus").value = provider?.availabilityStatus || "Available Today";
     providerForm.querySelector("#provAvailability").value = provider?.availability || "";
+    providerForm.querySelector("#provReview").value = provider?.review || "";
     providerForm.querySelector("#provArea").value = provider?.area || "Senjerimalai, Coimbatore";
     providerForm.querySelector("#provNotes").value = provider?.notes || "";
     providerModal.hidden = false;
@@ -2543,7 +2637,40 @@
 
   function bindContactsControls() {
     if (btnAddProvider) btnAddProvider.addEventListener("click", () => openProviderModal(null));
-    if (providerCategoryFilter) providerCategoryFilter.addEventListener("change", renderContacts);
+    if (btnBackToCategories) {
+      btnBackToCategories.addEventListener("click", () => {
+        activeCallCategory = null;
+        renderContacts();
+      });
+    }
+    if (providerCategoryFilter) {
+      providerCategoryFilter.addEventListener("change", () => {
+        activeCallCategory = providerCategoryFilter.value || "Plumbing";
+        renderContacts();
+      });
+    }
+    const viewContacts = document.getElementById("view-contacts");
+    if (viewContacts) {
+      viewContacts.addEventListener("click", (event) => {
+        const catBtn = event.target.closest("[data-open-cat]");
+        if (!catBtn) return;
+        activeCallCategory = catBtn.dataset.openCat;
+        renderContacts();
+        if (callProvidersSection && typeof callProvidersSection.scrollIntoView === "function") {
+          callProvidersSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+    if (helpProvidersList) {
+      helpProvidersList.addEventListener("click", (event) => {
+        const helpCat = event.target.closest("[data-help-cat]");
+        if (!helpCat) return;
+        activeCallCategory = helpCat.dataset.helpCat;
+        setActiveView("contacts", { scrollTop: true });
+        renderContacts();
+        window.history.replaceState(null, "", "#contacts");
+      });
+    }
 
     const closeProv = () => {
       if (providerModal) providerModal.hidden = true;
@@ -2568,7 +2695,9 @@
           contactPerson: String(fd.get("contactPerson") || ""),
           phone: String(fd.get("phone") || ""),
           rating: String(fd.get("rating") || ""),
+          availabilityStatus: String(fd.get("availabilityStatus") || "Available Today"),
           availability: String(fd.get("availability") || ""),
+          review: String(fd.get("review") || ""),
           area: String(fd.get("area") || ""),
           notes: String(fd.get("notes") || "")
         };

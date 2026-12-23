@@ -133,7 +133,7 @@ def run() -> int:
     assert "Coimbatore" in INDEX_HTML and "Senjerimalai" in INDEX_HTML, "Missing Coimbatore -> Senjerimalai default location"
     assert "tel:112" in INDEX_HTML, "Missing direct Emergency 112 tel: link"
     assert "Apartment" in INDEX_HTML and "Individual House" in INDEX_HTML, "Missing Apartment / Individual House options"
-    for marker in ["Carpentry", "Security", "view-howitworks", "view-help", "tutorialModal", "cmpPhotos", "syncServerUrl", "apartmentsGrid", "rentalsGrid", "chartAptDonut", "chartRentalDonut", "chartProviderBars", "provRating"]:
+    for marker in ["Carpentry", "Security", "view-howitworks", "view-help", "tutorialModal", "cmpPhotos", "syncServerUrl", "apartmentsGrid", "rentalsGrid", "chartAptDonut", "chartRentalDonut", "chartProviderBars", "provRating", "providerCategoryCards", "callProvidersSection", "provAvailabilityStatus", "provReview"]:
         assert marker in INDEX_HTML, f"Missing required feature marker in index.html: {marker}"
     for fn in ["hasSeenTutorial", "markTutorialSeen", "isAdmin", "canManageRecords", "loadApartments", "updateApartment", "loadRentals", "updateRental", "syncPull", "syncPushLocal", "setSyncUrl"]:
         assert fn in STORAGE_JS, f"Missing storage helper: {fn}"
@@ -144,11 +144,11 @@ def run() -> int:
     assert "Add Member" not in dir_section, "Directory must not contain Add Member button"
     # Verify NO Call Owner button in app.js
     assert "Call Owner" not in APP_JS and "Call Apt Owner" not in APP_JS and "Call Coordinator" not in APP_JS, "Owner/coordinator calling options must be removed"
-    # Verify NO fake sample provider names remain
-    for fake in ["Senthil Kumar", "Karthikeyan R", "Manikandan S", "Lakshmi P", "Prakash M", "Murugesan V", "Selvam N"]:
-        assert fake not in STORAGE_JS, f"Fake provider name found in storage.js: {fake}"
+    # Verify NO real-looking mobile numbers in DEMO_PROVIDER_SEEDS (all demo numbers start with 0)
+    assert "00100 10001" in STORAGE_JS and "00100 70005" in STORAGE_JS, "Missing 0-prefixed demo provider numbers"
+    assert "98422" not in STORAGE_JS, "Old real-looking 98422 phone prefix found in storage.js"
     assert (ROOT / "server" / "connecta_server.py").exists(), "Missing server/connecta_server.py"
-    print("[PASS] Apartments (30), Rentals (6), 36 provider slots (no fake data), charts, admin-only guards & Call Portal restriction verified")
+    print("[PASS] 36 demo providers (0-prefixed numbers + demo ratings/reviews), Call Portal category cards, privacy & admin guards verified")
 
     # 6. Security checks
     assert parser.has_csp, "Missing Content-Security-Policy meta tag in index.html"
