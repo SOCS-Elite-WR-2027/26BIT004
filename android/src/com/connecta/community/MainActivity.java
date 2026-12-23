@@ -1,16 +1,30 @@
 package com.connecta.community;
 
 import android.app.Activity;
+import android.content.res.AssetManager;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
 public class MainActivity extends Activity {
+    private static final String APP_HOST = "connecta.local";
+    private static final String APP_ORIGIN = "https://" + APP_HOST;
+    private static final String START_URL = APP_ORIGIN + "/index.html";
+
     private WebView webView;
 
     @Override
@@ -19,25 +33,105 @@ public class MainActivity extends Activity {
 
         Window window = getWindow();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
             window.setStatusBarColor(Color.parseColor("#4F46E5"));
             window.setNavigationBarColor(Color.parseColor("#FFFFFF"));
         }
 
         webView = new WebView(this);
+        webView.setBackgroundColor(Color.parseColor("#F4F6FB"));
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
         settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(true);
         settings.setLoadWithOverviewMode(true);
         settings.setUseWideViewPort(true);
+        settings.setBuiltInZoomControls(false);
+        settings.setDisplayZoomControls(false);
         settings.setCacheMode(WebSettings.LOAD_DEFAULT);
+        settings.setMediaPlaybackRequiresUserGesture(false);
 
-        webView.setWebViewClient(new WebViewClient());
+        final AssetManager assets = getAssets();
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri != null && APP_HOST.equals(uri.getHost())) {
+                    String path = uri.getPath();
+                    if (path == null || path.isEmpty() || "/".equals(path)) {
+                        path = "/index.html";
+                    }
+                    // Strip leading slash and prevent path traversal
+                    String cleanPath = path.startsWith("/") ? path.substring(1) : path;
+                    if (cleanPath.contains("..")) {
+                        return notFoundResponse("Forbidden");
+                    }
+                    String assetPath = "www/" + cleanPath;
+                    try {
+                        InputStream stream = assets.open(assetPath);
+                        String mime = guessMimeType(cleanPath);
+                        String encoding = isTextMime(mime) ? "UTF-8" : null;
+                        return new WebResourceResponse(mime, encoding, stream);
+                    } catch (IOException e) {
+                        return notFoundResponse("Asset not found: " + assetPath);
+                    }
+                }
+                return super.shouldInterceptRequest(view, request);
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                if (uri != null && APP_HOST.equals(uri.getHost())) {
+                    return false;
+                }
+                return super.shouldOverrideUrlLoading(view, request);
+            }
+        });
+
         webView.setWebChromeClient(new WebChromeClient());
-        webView.loadUrl("file:///android_asset/www/index.html");
+        webView.loadUrl(START_URL);
 
         setContentView(webView);
+    }
+
+    private static WebResourceResponse notFoundResponse(String message) {
+        byte[] bytes = message.getBytes(StandardCharsets.UTF_8);
+        return new WebResourceResponse(
+                "text/plain",
+                "UTF-8",
+                404,
+                "Not Found",
+                null,
+                new ByteArrayInputStream(bytes)
+        );
+    }
+
+    private static String guessMimeType(String path) {
+        String lower = path.toLowerCase();
+        if (lower.endsWith(".html") || lower.endsWith(".htm")) return "text/html";
+        if (lower.endsWith(".css")) return "text/css";
+        if (lower.endsWith(".js") || lower.endsWith(".mjs")) return "application/javascript";
+        if (lower.endsWith(".json")) return "application/json";
+        if (lower.endsWith(".svg")) return "image/svg+xml";
+        if (lower.endsWith(".png")) return "image/png";
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+        if (lower.endsWith(".webp")) return "image/webp";
+        if (lower.endsWith(".ico")) return "image/x-icon";
+        if (lower.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+
+    private static boolean isTextMime(String mime) {
+        return mime.startsWith("text/")
+                || "application/javascript".equals(mime)
+                || "application/json".equals(mime)
+                || "image/svg+xml".equals(mime);
     }
 
     @Override

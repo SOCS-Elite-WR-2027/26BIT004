@@ -44,6 +44,7 @@ $UnsignedApk = Join-Path $BuildDir "unsigned.apk"
   -I $AndroidJar `
   --manifest (Join-Path $AndroidDir "AndroidManifest.xml") `
   -A (Join-Path $BuildDir "assets") `
+  -0 html -0 css -0 js -0 svg `
   -o $UnsignedApk `
   --java (Join-Path $BuildDir "gen") `
   $CompiledZip
