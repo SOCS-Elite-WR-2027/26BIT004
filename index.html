@@ -305,14 +305,63 @@
         <div class="section-head">
           <div>
             <h2 id="summaryHeading">Application Outcome &amp; Summary</h2>
-            <p class="section-subtitle">Current health and organized snapshot of community directory records.</p>
+            <p class="section-subtitle">Live status, breakdown, and practical outcome of your Connecta community directory.</p>
           </div>
+          <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">Browse Directory</button>
         </div>
-        <div class="card">
-          <p class="placeholder-note">
-            Live directory summary metrics and status indicators will be added in Step 11.
-          </p>
+
+        <div class="grid-cards kpi-grid">
+          <article class="card stat-card accent-indigo">
+            <span class="stat-label">Directory Status</span>
+            <strong class="stat-value" id="summaryStatus">Empty</strong>
+            <p class="stat-meta" id="summaryLastUpdated">No records saved yet.</p>
+          </article>
+          <article class="card stat-card accent-teal">
+            <span class="stat-label">Profile Completeness</span>
+            <strong class="stat-value" id="summaryCompleteness">0%</strong>
+            <p class="stat-meta">Average share of profiles with email &amp; skills filled.</p>
+          </article>
+          <article class="card stat-card accent-violet">
+            <span class="stat-label">Top Community Role</span>
+            <strong class="stat-value" id="summaryTopRole">—</strong>
+            <p class="stat-meta" id="summaryTopRoleMeta">Add members to see role distribution.</p>
+          </article>
         </div>
+
+        <div class="dashboard-split">
+          <article class="card">
+            <h3 class="card-title">Members by Role</h3>
+            <p class="section-subtitle">Live distribution across community roles.</p>
+            <div id="summaryRoleBars" class="bar-list">
+              <p class="placeholder-note">No records yet.</p>
+            </div>
+          </article>
+          <article class="card">
+            <h3 class="card-title">Members by Locality</h3>
+            <p class="section-subtitle">Coverage across local wards and neighborhoods.</p>
+            <div id="summaryLocalityBars" class="bar-list">
+              <p class="placeholder-note">No records yet.</p>
+            </div>
+          </article>
+        </div>
+
+        <article class="card summary-outcome-card">
+          <h3 class="card-title">Application Outcome &amp; Use</h3>
+          <div class="outcome-grid">
+            <div class="outcome-item">
+              <strong>Centralized Directory</strong>
+              <p>Keeps neighbor names, phone numbers, addresses, and local roles neatly organized in one offline-ready place.</p>
+            </div>
+            <div class="outcome-item">
+              <strong>Fast Community Coordination</strong>
+              <p>Helps residents quickly locate volunteers, community leads, emergency contacts, and helpful local skills.</p>
+            </div>
+            <div class="outcome-item">
+              <strong>Accurate Record Keeping</strong>
+              <p>Validation, duplicate checks, edit history timestamps, and delete confirmations keep records reliable.</p>
+            </div>
+          </div>
+        </article>
       </section>
     </main>
 

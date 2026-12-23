@@ -12,6 +12,13 @@
   const dashVolunteersCount = document.getElementById("dashVolunteersCount");
   const dashEmailCount = document.getElementById("dashEmailCount");
   const dashRecentList = document.getElementById("dashRecentList");
+  const summaryStatus = document.getElementById("summaryStatus");
+  const summaryLastUpdated = document.getElementById("summaryLastUpdated");
+  const summaryCompleteness = document.getElementById("summaryCompleteness");
+  const summaryTopRole = document.getElementById("summaryTopRole");
+  const summaryTopRoleMeta = document.getElementById("summaryTopRoleMeta");
+  const summaryRoleBars = document.getElementById("summaryRoleBars");
+  const summaryLocalityBars = document.getElementById("summaryLocalityBars");
   const directoryCountPill = document.getElementById("directoryCountPill");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
@@ -85,6 +92,91 @@
     toast.textContent = message;
     toastRegion.appendChild(toast);
     window.setTimeout(() => toast.remove(), 3500);
+  }
+
+  function renderBarList(container, entries, total) {
+    if (!container) return;
+    if (entries.length === 0 || total === 0) {
+      container.innerHTML = '<p class="placeholder-note">No records yet.</p>';
+      return;
+    }
+    container.innerHTML = entries
+      .map(([label, count]) => {
+        const pct = Math.round((count / total) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${escapeHtml(label)}</span>
+              <span>${count} (${pct}%)</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderSummary(allMembers = null) {
+    if (!window.ConnectaStore) return;
+    const members = allMembers ?? window.ConnectaStore.loadMembers();
+    const total = members.length;
+
+    if (summaryStatus) {
+      summaryStatus.textContent = total === 0 ? "Empty" : total < 5 ? "Growing" : "Active";
+    }
+
+    if (summaryLastUpdated) {
+      if (total === 0) {
+        summaryLastUpdated.textContent = "No records saved yet.";
+      } else {
+        const latest = members.reduce((max, m) => {
+          const ts = new Date(m.updatedAt || m.createdAt || 0).getTime();
+          return ts > max ? ts : max;
+        }, 0);
+        summaryLastUpdated.textContent = latest
+          ? `Last updated ${new Date(latest).toLocaleString()}`
+          : `${total} active records`;
+      }
+    }
+
+    if (summaryCompleteness) {
+      if (total === 0) {
+        summaryCompleteness.textContent = "0%";
+      } else {
+        const scoreSum = members.reduce((sum, m) => {
+          const optionalFilled = [m.email, m.skills, m.notes].filter((v) => String(v || "").trim()).length;
+          return sum + (5 + optionalFilled) / 8;
+        }, 0);
+        summaryCompleteness.textContent = `${Math.round((scoreSum / total) * 100)}%`;
+      }
+    }
+
+    const roleCounts = new Map();
+    const localityCounts = new Map();
+    members.forEach((m) => {
+      const role = m.role || "Resident";
+      roleCounts.set(role, (roleCounts.get(role) || 0) + 1);
+      const loc = (m.locality || "Unspecified").trim();
+      localityCounts.set(loc, (localityCounts.get(loc) || 0) + 1);
+    });
+
+    const sortedRoles = Array.from(roleCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const sortedLocalities = Array.from(localityCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+    if (summaryTopRole && summaryTopRoleMeta) {
+      if (sortedRoles.length === 0) {
+        summaryTopRole.textContent = "—";
+        summaryTopRoleMeta.textContent = "Add members to see role distribution.";
+      } else {
+        summaryTopRole.textContent = sortedRoles[0][0];
+        summaryTopRoleMeta.textContent = `${sortedRoles[0][1]} of ${total} ${total === 1 ? "member" : "members"}`;
+      }
+    }
+
+    renderBarList(summaryRoleBars, sortedRoles, total);
+    renderBarList(summaryLocalityBars, sortedLocalities, total);
   }
 
   function renderDashboard(allMembers = null) {
@@ -221,6 +313,7 @@
     const members = sortMembers(getFilteredMembers(allMembers));
     updateCounts(members.length, allMembers.length);
     renderDashboard(allMembers);
+    renderSummary(allMembers);
 
     if (allMembers.length === 0) {
       directoryEmpty.hidden = false;
