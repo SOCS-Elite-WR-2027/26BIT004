@@ -432,24 +432,71 @@
     });
   }
 
+  const ALLOWED_ROLES = new Set([
+    "Resident",
+    "Volunteer",
+    "Community Lead",
+    "Emergency Contact",
+    "Local Business",
+    "Senior Citizen"
+  ]);
+
   function validateMemberInput(values) {
     const errors = {};
-    const phoneDigits = (values.phone || "").replace(/\D/g, "");
+    const fullName = String(values.fullName || "").trim();
+    const phoneRaw = String(values.phone || "").trim();
+    const phoneDigits = phoneRaw.replace(/\D/g, "");
+    const email = String(values.email || "").trim();
+    const role = String(values.role || "Resident").trim();
+    const address = String(values.address || "").trim();
+    const locality = String(values.locality || "").trim();
+    const skills = String(values.skills || "").trim();
+    const notes = String(values.notes || "").trim();
 
-    if (!values.fullName || values.fullName.trim().length < 2) {
-      errors.fullName = "Please enter the member's full name (at least 2 characters).";
+    if (fullName.length < 2) {
+      errors.fullName = "Full name is required (at least 2 characters).";
+    } else if (fullName.length > 80) {
+      errors.fullName = "Full name must be 80 characters or fewer.";
+    } else if (!/[A-Za-z]/.test(fullName)) {
+      errors.fullName = "Full name must include letters.";
     }
-    if (!values.phone || phoneDigits.length < 7 || phoneDigits.length > 15) {
-      errors.phone = "Please enter a valid phone number (7 to 15 digits).";
+
+    if (!phoneRaw) {
+      errors.phone = "Phone number is required.";
+    } else if (!/^[+\d\s().-]+$/.test(phoneRaw)) {
+      errors.phone = "Phone number can only contain digits, spaces, +, -, and parentheses.";
+    } else if (phoneDigits.length < 7 || phoneDigits.length > 15) {
+      errors.phone = "Enter a valid phone number containing 7 to 15 digits.";
     }
-    if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) {
-      errors.email = "Please enter a valid email address.";
+
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      errors.email = "Enter a valid email address (e.g., name@example.com).";
+    } else if (email.length > 120) {
+      errors.email = "Email address must be 120 characters or fewer.";
     }
-    if (!values.address || values.address.trim().length < 4) {
-      errors.address = "Please enter a complete street address or house number.";
+
+    if (!ALLOWED_ROLES.has(role)) {
+      errors.role = "Please choose a valid community role from the list.";
     }
-    if (!values.locality || values.locality.trim().length < 2) {
-      errors.locality = "Please enter the locality or ward name.";
+
+    if (address.length < 4) {
+      errors.address = "Enter a complete street address or house number (at least 4 characters).";
+    } else if (address.length > 160) {
+      errors.address = "Address must be 160 characters or fewer.";
+    }
+
+    if (locality.length < 2) {
+      errors.locality = "Locality or ward name is required (at least 2 characters).";
+    } else if (locality.length > 80) {
+      errors.locality = "Locality must be 80 characters or fewer.";
+    }
+
+    if (skills.length > 140) {
+      errors.skills = "Skills must be 140 characters or fewer.";
+    }
+
+    if (notes.length > 400) {
+      errors.notes = "Notes must be 400 characters or fewer.";
     }
 
     return errors;
@@ -461,15 +508,49 @@
     });
     form.querySelectorAll(".is-invalid").forEach((el) => {
       el.classList.remove("is-invalid");
+      el.removeAttribute("aria-invalid");
     });
   }
 
   function showFormErrors(form, errors, prefix = "err-") {
+    let firstInvalid = null;
     Object.entries(errors).forEach(([field, message]) => {
       const errorEl = form.querySelector(`#${prefix}${field}`);
       const inputEl = form.querySelector(`[name="${field}"]`);
       if (errorEl) errorEl.textContent = message;
-      if (inputEl) inputEl.classList.add("is-invalid");
+      if (inputEl) {
+        inputEl.classList.add("is-invalid");
+        inputEl.setAttribute("aria-invalid", "true");
+        if (!firstInvalid) firstInvalid = inputEl;
+      }
+    });
+    return firstInvalid;
+  }
+
+  function bindLiveValidation(form, prefix = "err-") {
+    if (!form) return;
+    form.querySelectorAll("input, select, textarea").forEach((field) => {
+      const handler = () => {
+        const name = field.name;
+        if (!name) return;
+        const formData = new FormData(form);
+        const values = Object.fromEntries(formData.entries());
+        const errors = validateMemberInput(values);
+        const errorEl = form.querySelector(`#${prefix}${name}`);
+        if (errors[name]) {
+          field.classList.add("is-invalid");
+          field.setAttribute("aria-invalid", "true");
+          if (errorEl) errorEl.textContent = errors[name];
+        } else {
+          field.classList.remove("is-invalid");
+          field.removeAttribute("aria-invalid");
+          if (errorEl) errorEl.textContent = "";
+        }
+      };
+      field.addEventListener("blur", handler);
+      field.addEventListener("input", () => {
+        if (field.classList.contains("is-invalid")) handler();
+      });
     });
   }
 
@@ -606,7 +687,8 @@
 
         const errors = validateMemberInput(values);
         if (Object.keys(errors).length > 0) {
-          showFormErrors(editForm, errors, "edit-err-");
+          const firstBad = showFormErrors(editForm, errors, "edit-err-");
+          if (firstBad) firstBad.focus();
           showToast("Please fix the highlighted fields before updating.", "error");
           return;
         }
@@ -656,7 +738,8 @@
 
       const errors = validateMemberInput(values);
       if (Object.keys(errors).length > 0) {
-        showFormErrors(registerForm, errors);
+        const firstBad = showFormErrors(registerForm, errors);
+        if (firstBad) firstBad.focus();
         showToast("Please fix the highlighted fields before saving.", "error");
         return;
       }
@@ -730,6 +813,8 @@
   document.addEventListener("DOMContentLoaded", () => {
     bindNavigation();
     bindRegistrationForm();
+    bindLiveValidation(registerForm, "err-");
+    bindLiveValidation(editForm, "edit-err-");
     bindDirectoryToggle();
     bindSearch();
     bindEditWorkflow();
