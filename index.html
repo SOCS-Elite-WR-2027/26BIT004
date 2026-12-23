@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
   <meta name="description" content="Connecta – Local Community Management for Coimbatore → Senjerimalai">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' http: https:; object-src 'none'; base-uri 'self'; form-action 'self'">
   <title>Connecta – Senjerimalai Community</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="css/styles.css">
@@ -44,12 +44,14 @@
           <button type="button" class="nav-btn is-active" data-nav="dashboard">Dashboard</button>
           <button type="button" class="nav-btn" data-nav="directory">Directory</button>
           <button type="button" class="nav-btn" data-nav="complaints">
-            Complaints <span class="nav-badge" id="navOpenComplaintsBadge" hidden>0</span>
+            Issues <span class="nav-badge" id="navOpenComplaintsBadge" hidden>0</span>
           </button>
           <button type="button" class="nav-btn" data-nav="contacts">Contacts</button>
           <button type="button" class="nav-btn" data-nav="alerts">
             Alerts <span class="nav-badge nav-badge-danger" id="navUnreadBadge" hidden>0</span>
           </button>
+          <button type="button" class="nav-btn" data-nav="howitworks">How It Works</button>
+          <button type="button" class="nav-btn" data-nav="help">Help</button>
           <button type="button" class="nav-btn" data-nav="summary">Summary</button>
           <button type="button" class="nav-btn nav-btn-auth" id="btnLogout" hidden>Logout</button>
         </nav>
@@ -199,6 +201,7 @@
                       <option value="Resident">Resident</option>
                       <option value="Apartment Owner">Apartment Owner</option>
                       <option value="Local Coordinator">Local Coordinator</option>
+                      <option value="Admin">Admin</option>
                       <option value="Volunteer">Volunteer</option>
                       <option value="Emergency Contact">Emergency Contact</option>
                       <option value="Local Business">Local Business</option>
@@ -209,14 +212,34 @@
 
                   <div class="form-group">
                     <label for="authBuildingName" id="authBuildingLabel">Apartment / Complex Name <span class="req">*</span></label>
-                    <input type="text" id="authBuildingName" name="buildingName" placeholder="e.g., Lotus Residency, Block A" required>
+                    <input type="text" id="authBuildingName" name="buildingName" placeholder="e.g., Lotus Residency" required>
                     <small class="field-error" id="auth-err-buildingName"></small>
                   </div>
 
                   <div class="form-group">
-                    <label for="authUnitNumber" id="authUnitLabel">Flat / Floor Number <span class="req">*</span></label>
-                    <input type="text" id="authUnitNumber" name="unitNumber" placeholder="e.g., Flat A-204, 2nd Floor" required>
+                    <label for="authUnitNumber" id="authUnitLabel">Flat Number <span class="req">*</span></label>
+                    <input type="text" id="authUnitNumber" name="unitNumber" placeholder="e.g., A-204" required>
                     <small class="field-error" id="auth-err-unitNumber"></small>
+                  </div>
+
+                  <div class="form-group" id="authBlockGroup">
+                    <label for="authBlock">Block / Wing</label>
+                    <input type="text" id="authBlock" name="block" placeholder="e.g., Block A">
+                  </div>
+
+                  <div class="form-group" id="authFloorGroup">
+                    <label for="authFloor">Floor</label>
+                    <input type="text" id="authFloor" name="floor" placeholder="e.g., 2nd Floor">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authStreetName">Street Name</label>
+                    <input type="text" id="authStreetName" name="streetName" placeholder="e.g., Senjerimalai Main Road">
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authResidentialArea">Residential Area</label>
+                    <input type="text" id="authResidentialArea" name="residentialArea" placeholder="e.g., Amman Nagar">
                   </div>
 
                   <div class="form-group form-group-full">
@@ -271,6 +294,8 @@
             <p class="section-subtitle">Coimbatore &rarr; Senjerimalai &bull; Live snapshot of residents, issues, and alerts.</p>
           </div>
           <div class="head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="howitworks">How It Works</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="help">Help &amp; Support</button>
             <button type="button" class="btn btn-secondary btn-sm" data-nav="register">+ Add Member</button>
             <button type="button" class="btn btn-primary btn-sm" data-nav="complaints">+ Report Problem</button>
           </div>
@@ -368,6 +393,14 @@
                 <strong>Add New Resident Record</strong>
                 <span>Register another Apartment or Individual House member.</span>
               </button>
+              <button type="button" class="quick-link-btn" data-nav="howitworks">
+                <strong>How It Works (App Guide)</strong>
+                <span>Step-by-step instructions and illustrations for every feature.</span>
+              </button>
+              <button type="button" class="quick-link-btn" data-nav="help">
+                <strong>Help &amp; Support</strong>
+                <span>Owners, coordinators, service providers &amp; emergency 112.</span>
+              </button>
             </div>
           </article>
 
@@ -454,6 +487,7 @@
                   <option value="Resident">Resident</option>
                   <option value="Apartment Owner">Apartment Owner</option>
                   <option value="Local Coordinator">Local Coordinator</option>
+                  <option value="Admin">Admin</option>
                   <option value="Volunteer">Volunteer</option>
                   <option value="Community Lead">Community Lead</option>
                   <option value="Emergency Contact">Emergency Contact</option>
@@ -465,14 +499,34 @@
 
               <div class="form-group">
                 <label for="regBuildingName" id="regBuildingLabel">Apartment / Complex Name <span class="req">*</span></label>
-                <input type="text" id="regBuildingName" name="buildingName" placeholder="e.g., Lotus Residency, Block B">
+                <input type="text" id="regBuildingName" name="buildingName" placeholder="e.g., Lotus Residency">
                 <small class="field-error" id="err-buildingName"></small>
               </div>
 
               <div class="form-group">
-                <label for="regUnitNumber" id="regUnitLabel">Flat / Floor Number <span class="req">*</span></label>
-                <input type="text" id="regUnitNumber" name="unitNumber" placeholder="e.g., B-204, 2nd Floor">
+                <label for="regUnitNumber" id="regUnitLabel">Flat Number <span class="req">*</span></label>
+                <input type="text" id="regUnitNumber" name="unitNumber" placeholder="e.g., B-204">
                 <small class="field-error" id="err-unitNumber"></small>
+              </div>
+
+              <div class="form-group" id="regBlockGroup">
+                <label for="regBlock">Block / Wing</label>
+                <input type="text" id="regBlock" name="block" placeholder="e.g., Block B">
+              </div>
+
+              <div class="form-group" id="regFloorGroup">
+                <label for="regFloor">Floor</label>
+                <input type="text" id="regFloor" name="floor" placeholder="e.g., 2nd Floor">
+              </div>
+
+              <div class="form-group">
+                <label for="regStreetName">Street Name</label>
+                <input type="text" id="regStreetName" name="streetName" placeholder="e.g., Rose Avenue">
+              </div>
+
+              <div class="form-group">
+                <label for="regResidentialArea">Residential Area</label>
+                <input type="text" id="regResidentialArea" name="residentialArea" placeholder="e.g., Amman Nagar">
               </div>
 
               <div class="form-group form-group-full">
@@ -572,6 +626,7 @@
               <option value="Resident">Resident</option>
               <option value="Apartment Owner">Apartment Owner</option>
               <option value="Local Coordinator">Local Coordinator</option>
+              <option value="Admin">Admin</option>
               <option value="Volunteer">Volunteer</option>
               <option value="Community Lead">Community Lead</option>
               <option value="Emergency Contact">Emergency Contact</option>
@@ -652,7 +707,7 @@
           </div>
           <div class="location-lock-box">
             <span class="lock-label">Submitting automatically notifies your Apartment Owner or Local Coordinator</span>
-            <strong>Coimbatore &rarr; Senjerimalai</strong>
+            <a href="tel:112" class="btn btn-danger btn-sm">Emergency 112</a>
           </div>
           <form id="complaintForm" novalidate>
             <div class="form-grid">
@@ -663,6 +718,8 @@
                   <option value="Electrical">Electrical</option>
                   <option value="Water Supply">Water Supply</option>
                   <option value="Cleaning">Cleaning</option>
+                  <option value="Security">Security</option>
+                  <option value="Carpentry">Carpentry</option>
                   <option value="Maintenance">Maintenance</option>
                   <option value="Other">Other</option>
                 </select>
@@ -724,6 +781,13 @@
                 <input type="tel" id="cmpCoordinatorPhone" name="coordinatorPhone" placeholder="e.g., +91 98422 11223">
                 <small class="field-error" id="cmp-err-coordinatorPhone"></small>
               </div>
+
+              <div class="form-group form-group-full">
+                <label for="cmpPhotos">Attach Problem Photos (Optional, up to 3)</label>
+                <input type="file" id="cmpPhotos" name="photos" accept="image/*" multiple>
+                <small class="field-hint">Photos are automatically resized so they sync smoothly across devices.</small>
+                <div id="cmpPhotoPreview" class="photo-preview-strip"></div>
+              </div>
             </div>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary">Submit &amp; Notify Owner</button>
@@ -758,6 +822,8 @@
               <option value="Electrical">Electrical</option>
               <option value="Water Supply">Water Supply</option>
               <option value="Cleaning">Cleaning</option>
+              <option value="Security">Security</option>
+              <option value="Carpentry">Carpentry</option>
               <option value="Maintenance">Maintenance</option>
               <option value="Other">Other</option>
             </select>
@@ -833,8 +899,10 @@
               <option value="ALL">All Categories</option>
               <option value="Plumbing">Plumbing</option>
               <option value="Electrical">Electrical</option>
+              <option value="Carpentry">Carpentry</option>
               <option value="Water Supply">Water Supply</option>
               <option value="Cleaning">Cleaning</option>
+              <option value="Security">Security</option>
               <option value="Maintenance">Maintenance</option>
               <option value="Other">Other</option>
             </select>
@@ -920,6 +988,143 @@
         </div>
       </section>
 
+      <!-- How It Works View -->
+      <section id="view-howitworks" class="view" aria-labelledby="howHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="howHeading">How Connecta Works</h2>
+            <p class="section-subtitle">Simple step-by-step instructions for every feature in Coimbatore &rarr; Senjerimalai.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnReplayTutorial">Replay Welcome Tour</button>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="help">Help &amp; Support</button>
+          </div>
+        </div>
+
+        <div class="guide-grid">
+          <article class="card guide-card">
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            </div>
+            <span class="guide-step">Step 1</span>
+            <h3>Register or Login</h3>
+            <p>Sign up with your phone number and PIN. Your location is automatically fixed to <strong>Coimbatore &rarr; Senjerimalai</strong>. Choose <strong>Apartment</strong> (Block, Floor, Flat) or <strong>Individual House</strong> (House Name, Door No., Street).</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="register">Add Member</button>
+          </article>
+
+          <article class="card guide-card">
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4M7 12h10M7 16h6"/></svg>
+            </div>
+            <span class="guide-step">Step 2</span>
+            <h3>Residential Directory</h3>
+            <p>Browse <strong>Apartments</strong> and <strong>Individual Houses</strong> separately under Senjerimalai. Search by name, flat/house number, block, floor, street, role, or skill. Admins and coordinators can add, edit, and delete records.</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">Open Directory</button>
+          </article>
+
+          <article class="card guide-card">
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+            </div>
+            <span class="guide-step">Step 3</span>
+            <h3>Report Issues with Photos</h3>
+            <p>Report <strong>Plumbing, Electrical, Water Supply, Cleaning, Security, Carpentry,</strong> or <strong>Maintenance</strong> issues. Attach up to 3 photos so owners and technicians see the problem clearly.</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="complaints">Report Issue</button>
+          </article>
+
+          <article class="card guide-card">
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z"/></svg>
+            </div>
+            <span class="guide-step">Step 4</span>
+            <h3>Owner Notifies Service Provider</h3>
+            <p>When a complaint is submitted, the apartment owner or local coordinator is automatically alerted. They can call and assign plumbers, electricians, carpenters, cleaning, or security teams directly.</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="contacts">View Providers</button>
+          </article>
+
+          <article class="card guide-card">
+            <div class="guide-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>
+            </div>
+            <span class="guide-step">Step 5</span>
+            <h3>Track Until Resolution</h3>
+            <p>Follow every ticket through <strong>Reported &rarr; Owner Notified &rarr; Provider Contacted &rarr; In Progress &rarr; Resolved</strong> with a full timestamped update timeline and notifications.</p>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="alerts">View Alerts</button>
+          </article>
+
+          <article class="card guide-card guide-card-emergency">
+            <div class="guide-icon guide-icon-danger" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
+            <span class="guide-step">Step 6</span>
+            <h3>Emergency Assistance (112)</h3>
+            <p>For urgent safety, medical, or fire emergencies, tap the red <strong>SOS 112</strong> button in the header anytime — even without logging in — or use Help &amp; Support to dial 100, 101, 108, 181, or 1098.</p>
+            <a href="tel:112" class="btn btn-danger btn-sm">Call 112 Now</a>
+          </article>
+        </div>
+      </section>
+
+      <!-- Help & Support View -->
+      <section id="view-help" class="view" aria-labelledby="helpHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="helpHeading">Help &amp; Support</h2>
+            <p class="section-subtitle">Direct calling numbers for emergency services, owners, coordinators, and local providers.</p>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" id="btnHelpReplayTutorial">Welcome Tour</button>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="howitworks">How It Works</button>
+          </div>
+        </div>
+
+        <article class="card emergency-panel">
+          <div class="emergency-head">
+            <div>
+              <span class="emergency-pill">Immediate Emergency Assistance</span>
+              <h3>24&times;7 Helplines – Senjerimalai, Coimbatore</h3>
+              <p>Tap any button below to dial immediately from your phone.</p>
+            </div>
+            <a href="tel:112" class="btn btn-danger btn-lg">Call 112</a>
+          </div>
+          <div id="helpEmergencyGrid" class="emergency-grid"></div>
+        </article>
+
+        <div class="dashboard-split">
+          <article class="card">
+            <h3 class="card-title">Owners &amp; Local Coordinators</h3>
+            <p class="section-subtitle">Tap Call to reach apartment owners or Senjerimalai coordinators.</p>
+            <div id="helpOwnersList" class="contacts-grid"></div>
+          </article>
+          <article class="card">
+            <h3 class="card-title">Local Service Providers</h3>
+            <p class="section-subtitle">Plumbers, electricians, carpenters, water, cleaning &amp; security.</p>
+            <div id="helpProvidersList" class="contacts-grid"></div>
+          </article>
+        </div>
+
+        <article class="card summary-outcome-card">
+          <h3 class="card-title">Common Questions</h3>
+          <div class="faq-list">
+            <details class="faq-item">
+              <summary>How do I sync data across multiple phones?</summary>
+              <p>Start <code>python server/connecta_server.py</code> on your host laptop, then open <strong>Summary &rarr; Shared Database Sync</strong> on each phone and enter the laptop's Wi-Fi URL (e.g., <code>http://192.168.1.8:8080</code>). Tap <strong>Connect &amp; Sync</strong>.</p>
+            </details>
+            <details class="faq-item">
+              <summary>How do Apartment and Individual House records stay separate?</summary>
+              <p>Every resident chooses <strong>Apartment</strong> or <strong>Individual House</strong> during registration. Use the dedicated tabs inside <strong>Directory</strong> and <strong>Issues</strong> to view them separately while staying under Coimbatore &rarr; Senjerimalai.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Who can add, edit, or delete all records?</summary>
+              <p>Residents with the <strong>Admin</strong>, <strong>Apartment Owner</strong>, <strong>Local Coordinator</strong>, or <strong>Community Lead</strong> role can manage all directory records, service providers, and announcements.</p>
+            </details>
+            <details class="faq-item">
+              <summary>Can I attach photos when reporting a problem?</summary>
+              <p>Yes. Open <strong>Issues &rarr; + Report New Problem</strong> and attach up to 3 photos. Images are compressed automatically so they store and sync quickly.</p>
+            </details>
+          </div>
+        </article>
+      </section>
+
       <!-- Summary View (Preserved Step 11 + Step 15) -->
       <section id="view-summary" class="view" aria-labelledby="summaryHeading" hidden>
         <div class="section-head">
@@ -986,6 +1191,24 @@
             </div>
           </article>
         </div>
+
+        <article class="card summary-outcome-card">
+          <div class="storage-card-head">
+            <div>
+              <h3 class="card-title">Shared Database Sync (Multi-Device)</h3>
+              <p class="section-subtitle" id="syncStatusText">Offline mode — using local storage on this device.</p>
+            </div>
+            <span class="status-badge status-Reported" id="syncBadge">Local Only</span>
+          </div>
+          <div class="sync-controls">
+            <label for="syncServerUrl" class="sr-only">Shared Database Server URL</label>
+            <input type="url" id="syncServerUrl" placeholder="e.g., http://192.168.1.8:8080" autocomplete="off">
+            <button type="button" class="btn btn-primary btn-sm" id="btnSyncConnect">Connect &amp; Sync</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSyncPush">Upload Local</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSyncPull">Refresh</button>
+          </div>
+          <small class="field-hint">Run <code>python server/connecta_server.py</code> on the host PC/laptop so residents and owners on the same Wi-Fi share one live SQLite database.</small>
+        </article>
 
         <article class="card summary-outcome-card">
           <div class="storage-card-head">
@@ -1064,6 +1287,7 @@
               <option value="Resident">Resident</option>
               <option value="Apartment Owner">Apartment Owner</option>
               <option value="Local Coordinator">Local Coordinator</option>
+              <option value="Admin">Admin</option>
               <option value="Volunteer">Volunteer</option>
               <option value="Community Lead">Community Lead</option>
               <option value="Emergency Contact">Emergency Contact</option>
@@ -1088,14 +1312,30 @@
             <small class="field-error" id="edit-err-email"></small>
           </div>
           <div class="form-group">
-            <label for="editBuildingName">Apartment / Street Name</label>
+            <label for="editBuildingName" id="editBuildingLabel">Apartment / House Name</label>
             <input type="text" id="editBuildingName" name="buildingName">
             <small class="field-error" id="edit-err-buildingName"></small>
           </div>
           <div class="form-group">
-            <label for="editUnitNumber">Flat / House No.</label>
+            <label for="editUnitNumber" id="editUnitLabel">Flat / House No.</label>
             <input type="text" id="editUnitNumber" name="unitNumber">
             <small class="field-error" id="edit-err-unitNumber"></small>
+          </div>
+          <div class="form-group">
+            <label for="editBlock">Block / Wing</label>
+            <input type="text" id="editBlock" name="block">
+          </div>
+          <div class="form-group">
+            <label for="editFloor">Floor</label>
+            <input type="text" id="editFloor" name="floor">
+          </div>
+          <div class="form-group">
+            <label for="editStreetName">Street Name</label>
+            <input type="text" id="editStreetName" name="streetName">
+          </div>
+          <div class="form-group">
+            <label for="editResidentialArea">Residential Area</label>
+            <input type="text" id="editResidentialArea" name="residentialArea">
           </div>
           <div class="form-group">
             <label for="editLocality">Community (Fixed)</label>
@@ -1195,8 +1435,10 @@
             <select id="provCategory" name="category" required>
               <option value="Plumbing">Plumbing</option>
               <option value="Electrical">Electrical</option>
+              <option value="Carpentry">Carpentry</option>
               <option value="Water Supply">Water Supply</option>
               <option value="Cleaning">Cleaning</option>
+              <option value="Security">Security</option>
               <option value="Maintenance">Maintenance</option>
               <option value="Other">Other</option>
             </select>
@@ -1247,6 +1489,37 @@
         <button type="button" class="btn btn-secondary" id="btnCancelDelete">Cancel</button>
         <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete</button>
       </div>
+    </div>
+  </div>
+
+  <!-- First-Time User Welcome Tutorial Modal -->
+  <div id="tutorialModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle" hidden>
+    <div class="modal-dialog modal-dialog-sm card tutorial-dialog">
+      <div class="modal-head">
+        <span class="hero-pill auth-pill" id="tutorialStepCounter">Step 1 of 6</span>
+        <button type="button" class="link-btn" id="btnSkipTutorial">Skip</button>
+      </div>
+      <div class="tutorial-body">
+        <div class="tutorial-icon-wrap" id="tutorialIcon" aria-hidden="true"></div>
+        <h3 id="tutorialTitle">Welcome to Connecta</h3>
+        <p id="tutorialDesc"></p>
+      </div>
+      <div class="tutorial-dots" id="tutorialDots" aria-hidden="true"></div>
+      <div class="tutorial-actions">
+        <button type="button" class="btn btn-secondary btn-sm" id="btnTutorialPrev">Back</button>
+        <button type="button" class="btn btn-primary btn-sm" id="btnTutorialNext">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-size Photo Viewer Modal -->
+  <div id="photoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Complaint photo viewer" hidden>
+    <div class="modal-dialog card photo-viewer-dialog">
+      <div class="modal-head">
+        <h3>Issue Photo</h3>
+        <button type="button" class="icon-close" id="btnClosePhotoModal" aria-label="Close photo">&times;</button>
+      </div>
+      <img id="photoModalImg" alt="Attached issue photo" class="photo-viewer-img">
     </div>
   </div>
 

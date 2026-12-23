@@ -22,3 +22,10 @@ keystore.properties
 # Logs & Signature Sidecars
 *.log
 *.idsig
+
+# Local runtime SQLite database & Python cache
+data/*.db
+data/*.db-wal
+data/*.db-shm
+__pycache__/
+*.pyc

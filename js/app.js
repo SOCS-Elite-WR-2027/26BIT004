@@ -8,6 +8,7 @@
     "Resident",
     "Apartment Owner",
     "Local Coordinator",
+    "Admin",
     "Volunteer",
     "Community Lead",
     "Emergency Contact",
@@ -42,6 +43,8 @@
   const authCoordinatorPhoneLabel = document.getElementById("authCoordinatorPhoneLabel");
   const authBuildingName = document.getElementById("authBuildingName");
   const authUnitNumber = document.getElementById("authUnitNumber");
+  const authBlockGroup = document.getElementById("authBlockGroup");
+  const authFloorGroup = document.getElementById("authFloorGroup");
 
   // Dashboard
   const residentProfileBanner = document.getElementById("residentProfileBanner");
@@ -71,6 +74,8 @@
   const regCoordinatorPhoneLabel = document.getElementById("regCoordinatorPhoneLabel");
   const regBuildingName = document.getElementById("regBuildingName");
   const regUnitNumber = document.getElementById("regUnitNumber");
+  const regBlockGroup = document.getElementById("regBlockGroup");
+  const regFloorGroup = document.getElementById("regFloorGroup");
 
   // Directory
   const directoryCountPill = document.getElementById("directoryCountPill");
@@ -107,6 +112,8 @@
   const cmpSearchInput = document.getElementById("cmpSearchInput");
   const cmpCategoryFilter = document.getElementById("cmpCategoryFilter");
   const cmpStatusFilter = document.getElementById("cmpStatusFilter");
+  const cmpPhotosInput = document.getElementById("cmpPhotos");
+  const cmpPhotoPreview = document.getElementById("cmpPhotoPreview");
   const btnClearComplaintFilters = document.getElementById("btnClearComplaintFilters");
   const complaintsEmpty = document.getElementById("complaintsEmpty");
   const complaintsList = document.getElementById("complaintsList");
@@ -146,6 +153,31 @@
   const btnExportBackup = document.getElementById("btnExportBackup");
   const btnCopyBackup = document.getElementById("btnCopyBackup");
   const importBackupInput = document.getElementById("importBackupInput");
+  const syncStatusText = document.getElementById("syncStatusText");
+  const syncBadge = document.getElementById("syncBadge");
+  const syncServerUrl = document.getElementById("syncServerUrl");
+  const btnSyncConnect = document.getElementById("btnSyncConnect");
+  const btnSyncPush = document.getElementById("btnSyncPush");
+  const btnSyncPull = document.getElementById("btnSyncPull");
+
+  // Help & Tutorial & Photo Modal
+  const helpEmergencyGrid = document.getElementById("helpEmergencyGrid");
+  const helpOwnersList = document.getElementById("helpOwnersList");
+  const helpProvidersList = document.getElementById("helpProvidersList");
+  const btnReplayTutorial = document.getElementById("btnReplayTutorial");
+  const btnHelpReplayTutorial = document.getElementById("btnHelpReplayTutorial");
+  const tutorialModal = document.getElementById("tutorialModal");
+  const tutorialStepCounter = document.getElementById("tutorialStepCounter");
+  const tutorialIcon = document.getElementById("tutorialIcon");
+  const tutorialTitle = document.getElementById("tutorialTitle");
+  const tutorialDesc = document.getElementById("tutorialDesc");
+  const tutorialDots = document.getElementById("tutorialDots");
+  const btnSkipTutorial = document.getElementById("btnSkipTutorial");
+  const btnTutorialPrev = document.getElementById("btnTutorialPrev");
+  const btnTutorialNext = document.getElementById("btnTutorialNext");
+  const photoModal = document.getElementById("photoModal");
+  const photoModalImg = document.getElementById("photoModalImg");
+  const btnClosePhotoModal = document.getElementById("btnClosePhotoModal");
 
   // Modals
   const editModal = document.getElementById("editModal");
@@ -182,6 +214,41 @@
   let lastAddedId = null;
   let maskContacts = false;
   let pendingDelete = null; // { kind: 'member'|'complaint'|'provider'|'announcement', id, label }
+  let pendingComplaintPhotos = [];
+  let tutorialIndex = 0;
+
+  const TUTORIAL_SLIDES = [
+    {
+      title: "Welcome to Connecta – Senjerimalai",
+      desc: "Register or log in with your phone number and PIN. Your location is automatically set to Coimbatore → Senjerimalai — no village selection needed.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>'
+    },
+    {
+      title: "Residential Directory",
+      desc: "Apartments (block, floor, flat number) and Individual Houses (house name, door number, street) are organized separately under Senjerimalai with admin management.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h4M7 12h10M7 16h6"/></svg>'
+    },
+    {
+      title: "Report Problems Easily",
+      desc: "Submit plumbing, electrical, water supply, cleaning, security, carpentry, or maintenance issues — and attach up to 3 photos so teams can act faster.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>'
+    },
+    {
+      title: "Local Service Providers",
+      desc: "Owners and coordinators receive alerts immediately and can call or assign trusted plumbers, electricians, carpenters, cleaning, and security contacts.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.3 2.3-2-2 2.3-2.3z"/></svg>'
+    },
+    {
+      title: "Track Complaints to Resolution",
+      desc: "Follow every ticket from Reported → Owner Notified → Provider Contacted → In Progress → Resolved with timestamped updates and alerts.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg>'
+    },
+    {
+      title: "Emergency Assistance (112)",
+      desc: "Tap the red SOS 112 button in the header anytime — or open Help & Support for direct calling to 112, 100, 101, 108, owners, and service providers.",
+      svg: '<svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>'
+    }
+  ];
 
   /* ---------------- Utility Helpers ---------------- */
   function escapeHtml(value) {
@@ -358,24 +425,26 @@
 
     if (labels.buildingLabel) {
       labels.buildingLabel.innerHTML = isHouse
-        ? 'Street / Area Name <span class="req">*</span>'
+        ? 'House Name / Building <span class="req">*</span>'
         : 'Apartment / Complex Name <span class="req">*</span>';
     }
     if (labels.buildingInput) {
       labels.buildingInput.placeholder = isHouse
-        ? "e.g., Amman Nagar Street 2"
-        : "e.g., Lotus Residency, Block A";
+        ? "e.g., Lakshmi Villa"
+        : "e.g., Lotus Residency";
     }
     if (labels.unitLabel) {
       labels.unitLabel.innerHTML = isHouse
         ? 'House / Door Number <span class="req">*</span>'
-        : 'Flat / Floor Number <span class="req">*</span>';
+        : 'Flat Number <span class="req">*</span>';
     }
     if (labels.unitInput) {
       labels.unitInput.placeholder = isHouse
         ? "e.g., Door No. 12/4"
-        : "e.g., Flat A-204, 2nd Floor";
+        : "e.g., A-204";
     }
+    if (labels.blockGroup) labels.blockGroup.hidden = isHouse;
+    if (labels.floorGroup) labels.floorGroup.hidden = isHouse;
     if (labels.coordLabel) {
       labels.coordLabel.textContent = isHouse
         ? "Local Coordinator Name"
@@ -542,6 +611,8 @@
       buildingInput: authBuildingName,
       unitLabel: authUnitLabel,
       unitInput: authUnitNumber,
+      blockGroup: authBlockGroup,
+      floorGroup: authFloorGroup,
       coordLabel: authCoordinatorLabel,
       coordPhoneLabel: authCoordinatorPhoneLabel
     });
@@ -593,7 +664,12 @@
           email: String(fd.get("email") || ""),
           role: String(fd.get("role") || "Resident"),
           buildingName: String(fd.get("buildingName") || ""),
+          houseName: String(fd.get("propertyType") || "") === "house" ? String(fd.get("buildingName") || "") : "",
+          block: String(fd.get("block") || ""),
+          floor: String(fd.get("floor") || ""),
           unitNumber: String(fd.get("unitNumber") || ""),
+          streetName: String(fd.get("streetName") || ""),
+          residentialArea: String(fd.get("residentialArea") || ""),
           address: String(fd.get("address") || ""),
           locality: Store.DEFAULT_COMMUNITY,
           coordinatorName: String(fd.get("coordinatorName") || ""),
@@ -635,6 +711,8 @@
             buildingInput: authBuildingName,
             unitLabel: authUnitLabel,
             unitInput: authUnitNumber,
+            blockGroup: authBlockGroup,
+            floorGroup: authFloorGroup,
             coordLabel: authCoordinatorLabel,
             coordPhoneLabel: authCoordinatorPhoneLabel
           });
@@ -696,7 +774,7 @@
     const aptCount = members.filter((m) => m.propertyType !== "house").length;
     const houseCount = members.filter((m) => m.propertyType === "house").length;
     const volunteers = members.filter((m) =>
-      ["Volunteer", "Community Lead", "Apartment Owner", "Local Coordinator", "Emergency Contact"].includes(m.role)
+      ["Admin", "Volunteer", "Community Lead", "Apartment Owner", "Local Coordinator", "Emergency Contact"].includes(m.role)
     ).length;
     const withEmail = members.filter((m) => Boolean((m.email || "").trim())).length;
 
@@ -873,7 +951,12 @@
         m.phone,
         m.email,
         m.buildingName,
+        m.houseName,
+        m.block,
+        m.floor,
         m.unitNumber,
+        m.streetName,
+        m.residentialArea,
         m.address,
         m.locality,
         m.coordinatorName,
@@ -908,9 +991,11 @@
     const updatedLabel = formatDateShort(m.updatedAt);
     const callHref = sanitizeTelHref(m.phone);
     const coordHref = sanitizeTelHref(m.coordinatorPhone);
-    const unitTitle = m.propertyType === "house" ? "House / Door" : "Flat / Floor";
-    const buildingTitle = m.propertyType === "house" ? "Street / Area" : "Apartment";
+    const unitTitle = m.propertyType === "house" ? "House / Door" : "Flat No.";
+    const buildingTitle = m.propertyType === "house" ? "House Name" : "Apartment";
     const coordTitle = m.propertyType === "house" ? "Coordinator" : "Apt Owner";
+    const blockFloor = [m.block, m.floor].filter(Boolean).join(", ");
+    const streetArea = [m.streetName, m.residentialArea].filter(Boolean).join(", ");
 
     return `
       <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
@@ -924,8 +1009,10 @@
         </div>
         <dl class="member-details">
           <div><dt>Phone</dt><dd>${escapeHtml(maskPhone(m.phone))}</dd></div>
-          ${m.buildingName ? `<div><dt>${buildingTitle}</dt><dd>${escapeHtml(m.buildingName)}</dd></div>` : ""}
+          ${m.buildingName || m.houseName ? `<div><dt>${buildingTitle}</dt><dd>${escapeHtml(m.buildingName || m.houseName)}</dd></div>` : ""}
+          ${blockFloor ? `<div><dt>Block / Floor</dt><dd>${escapeHtml(blockFloor)}</dd></div>` : ""}
           ${m.unitNumber ? `<div><dt>${unitTitle}</dt><dd>${escapeHtml(m.unitNumber)}</dd></div>` : ""}
+          ${streetArea ? `<div><dt>Street / Area</dt><dd>${escapeHtml(streetArea)}</dd></div>` : ""}
           ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : ""}
           <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
           ${m.coordinatorName ? `<div><dt>${coordTitle}</dt><dd>${escapeHtml(m.coordinatorName)}${m.coordinatorPhone ? ` (${escapeHtml(maskPhone(m.coordinatorPhone))})` : ""}</dd></div>` : ""}
@@ -1156,6 +1243,15 @@
 
             ${c.resolutionNote ? `<p class="complaint-desc"><strong>Resolution:</strong> ${escapeHtml(c.resolutionNote)}</p>` : ""}
 
+            ${Array.isArray(c.photos) && c.photos.length > 0
+              ? `<div class="complaint-photos">${c.photos
+                  .map(
+                    (src, idx) =>
+                      `<button type="button" class="complaint-photo-btn" data-photo-src="${escapeHtml(src)}" aria-label="View photo ${idx + 1}"><img src="${escapeHtml(src)}" alt="Issue photo ${idx + 1}"></button>`
+                  )
+                  .join("")}</div>`
+              : ""}
+
             <div class="member-card-actions">
               <button type="button" class="btn btn-primary btn-sm" data-cmp-action="manage" data-id="${escapeHtml(c.id)}">Assign Provider / Update</button>
               <button type="button" class="btn btn-secondary btn-sm" data-cmp-action="notify" data-id="${escapeHtml(c.id)}">Notify Owner</button>
@@ -1210,9 +1306,8 @@
   }
 
   /* ---------------- Contacts, Service Providers & Emergency 112 ---------------- */
-  function renderEmergencyGrid() {
-    if (!Store || !emergencyGrid) return;
-    emergencyGrid.innerHTML = Store.EMERGENCY_NUMBERS.map(
+  function buildEmergencyHtml() {
+    return Store.EMERGENCY_NUMBERS.map(
       (e) => `
         <a href="tel:${escapeHtml(e.phone)}" class="emergency-card${e.primary ? " is-primary" : ""}">
           <span class="emergency-card-num">${escapeHtml(e.phone)}</span>
@@ -1223,63 +1318,97 @@
     ).join("");
   }
 
+  function renderEmergencyGrid() {
+    if (!Store) return;
+    const html = buildEmergencyHtml();
+    if (emergencyGrid) emergencyGrid.innerHTML = html;
+    if (helpEmergencyGrid) helpEmergencyGrid.innerHTML = html;
+  }
+
+  function getOwnersAndCoordinatorsList() {
+    const members = Store.loadMembers();
+    const map = new Map();
+
+    members.forEach((m) => {
+      if (["Admin", "Apartment Owner", "Local Coordinator", "Community Lead", "Emergency Contact"].includes(m.role)) {
+        const key = `${m.fullName}|${m.phone}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            name: m.fullName,
+            role: m.role,
+            phone: m.phone,
+            detail: [propertyLabel(m.propertyType), m.buildingName || m.houseName, m.unitNumber].filter(Boolean).join(" • ")
+          });
+        }
+      }
+      if (m.coordinatorName && m.coordinatorPhone) {
+        const key = `${m.coordinatorName}|${m.coordinatorPhone}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            name: m.coordinatorName,
+            role: m.propertyType === "house" ? "Local Coordinator" : "Apartment Owner",
+            phone: m.coordinatorPhone,
+            detail: [propertyLabel(m.propertyType), m.buildingName || m.houseName || "Senjerimalai"].filter(Boolean).join(" • ")
+          });
+        }
+      }
+    });
+    return Array.from(map.values());
+  }
+
+  function renderOwnerCardsHtml(list) {
+    if (list.length === 0) {
+      return '<p class="placeholder-note">No apartment owners or local coordinators listed yet. Register them or enter owner details on a resident profile.</p>';
+    }
+    return list
+      .map((item) => {
+        const href = sanitizeTelHref(item.phone);
+        return `
+          <div class="contact-card">
+            <div class="contact-card-head">
+              <h4>${escapeHtml(item.name)}</h4>
+              <span class="role-badge">${escapeHtml(item.role)}</span>
+            </div>
+            <div class="contact-meta">${escapeHtml(item.detail)}</div>
+            <div class="contact-meta"><strong>${escapeHtml(maskPhone(item.phone))}</strong></div>
+            <div class="card-actions">
+              ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call Now</a>` : ""}
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
   function renderContacts() {
     if (!Store) return;
     renderEmergencyGrid();
 
-    if (ownersContactsList) {
-      const members = Store.loadMembers();
-      const map = new Map();
+    const ownersHtml = renderOwnerCardsHtml(getOwnersAndCoordinatorsList());
+    if (ownersContactsList) ownersContactsList.innerHTML = ownersHtml;
+    if (helpOwnersList) helpOwnersList.innerHTML = ownersHtml;
 
-      members.forEach((m) => {
-        if (["Apartment Owner", "Local Coordinator", "Community Lead", "Emergency Contact"].includes(m.role)) {
-          const key = `${m.fullName}|${m.phone}`;
-          if (!map.has(key)) {
-            map.set(key, {
-              name: m.fullName,
-              role: m.role,
-              phone: m.phone,
-              detail: [propertyLabel(m.propertyType), m.buildingName, m.unitNumber].filter(Boolean).join(" • ")
-            });
-          }
-        }
-        if (m.coordinatorName && m.coordinatorPhone) {
-          const key = `${m.coordinatorName}|${m.coordinatorPhone}`;
-          if (!map.has(key)) {
-            map.set(key, {
-              name: m.coordinatorName,
-              role: m.propertyType === "house" ? "Local Coordinator" : "Apartment Owner",
-              phone: m.coordinatorPhone,
-              detail: [propertyLabel(m.propertyType), m.buildingName || "Senjerimalai"].filter(Boolean).join(" • ")
-            });
-          }
-        }
-      });
-
-      const list = Array.from(map.values());
-      if (list.length === 0) {
-        ownersContactsList.innerHTML =
-          '<p class="placeholder-note">No apartment owners or local coordinators listed yet. Register them or enter owner details on a resident profile.</p>';
-      } else {
-        ownersContactsList.innerHTML = list
-          .map((item) => {
-            const href = sanitizeTelHref(item.phone);
-            return `
-              <div class="contact-card">
-                <div class="contact-card-head">
-                  <h4>${escapeHtml(item.name)}</h4>
-                  <span class="role-badge">${escapeHtml(item.role)}</span>
+    if (helpProvidersList) {
+      const allProviders = Store.loadProviders();
+      helpProvidersList.innerHTML = allProviders.length
+        ? allProviders
+            .map((p) => {
+              const href = sanitizeTelHref(p.phone);
+              return `
+                <div class="contact-card">
+                  <div class="contact-card-head">
+                    <h4>${escapeHtml(p.name)}</h4>
+                    <span class="role-badge">${escapeHtml(p.category)}</span>
+                  </div>
+                  <div class="contact-meta">${escapeHtml(p.contactPerson)} &bull; <strong>${escapeHtml(maskPhone(p.phone))}</strong></div>
+                  <div class="card-actions">
+                    ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call</a>` : ""}
+                  </div>
                 </div>
-                <div class="contact-meta">${escapeHtml(item.detail)}</div>
-                <div class="contact-meta"><strong>${escapeHtml(maskPhone(item.phone))}</strong></div>
-                <div class="card-actions">
-                  ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call Now</a>` : ""}
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-      }
+              `;
+            })
+            .join("")
+        : '<p class="placeholder-note">No service providers added yet.</p>';
     }
 
     if (providersList) {
@@ -1440,8 +1569,12 @@
     editForm.querySelector("#editFullName").value = member.fullName || "";
     editForm.querySelector("#editPhone").value = member.phone || "";
     editForm.querySelector("#editEmail").value = member.email || "";
-    editForm.querySelector("#editBuildingName").value = member.buildingName || "";
+    editForm.querySelector("#editBuildingName").value = member.buildingName || member.houseName || "";
     editForm.querySelector("#editUnitNumber").value = member.unitNumber || "";
+    editForm.querySelector("#editBlock").value = member.block || "";
+    editForm.querySelector("#editFloor").value = member.floor || "";
+    editForm.querySelector("#editStreetName").value = member.streetName || "";
+    editForm.querySelector("#editResidentialArea").value = member.residentialArea || "";
     editForm.querySelector("#editLocality").value = Store.DEFAULT_COMMUNITY;
     editForm.querySelector("#editAddress").value = member.address || "";
     editForm.querySelector("#editCoordinatorName").value = member.coordinatorName || "";
@@ -1464,6 +1597,181 @@
     renderContacts();
     renderAlerts();
     updateNavBadges();
+    renderSyncStatus();
+  }
+
+  /* ---------------- Shared Database Sync UI ---------------- */
+  function renderSyncStatus() {
+    if (!Store || !Store.getSyncStatus) return;
+    const status = Store.getSyncStatus();
+    if (syncServerUrl && document.activeElement !== syncServerUrl) {
+      syncServerUrl.value = status.url || "";
+    }
+    if (syncBadge) {
+      syncBadge.textContent = status.connected ? "Shared DB Connected" : "Local Only";
+      syncBadge.className = `status-badge ${status.connected ? "status-Resolved" : "status-Reported"}`;
+    }
+    if (syncStatusText) {
+      if (status.connected) {
+        syncStatusText.textContent = `Synced with shared SQLite server (${status.url})${status.lastSyncedAt ? ` • ${formatDateTime(status.lastSyncedAt)}` : ""}`;
+      } else if (status.url) {
+        syncStatusText.textContent = `Offline (${status.lastError || "server unreachable"}) — changes stay saved locally on this device.`;
+      } else {
+        syncStatusText.textContent = "Offline mode — enter your shared Connecta server URL to sync across devices.";
+      }
+    }
+  }
+
+  function bindSyncControls() {
+    if (!Store) return;
+    const runPull = async (announce = true) => {
+      const res = await Store.syncPull();
+      refreshAll();
+      if (announce) {
+        if (res.ok) showToast("Synced with shared Senjerimalai database!", "success");
+        else showToast(res.error || "Unable to reach shared database server.", "error");
+      }
+    };
+
+    if (btnSyncConnect) {
+      btnSyncConnect.addEventListener("click", async () => {
+        try {
+          Store.setSyncUrl(syncServerUrl?.value || "");
+          await Store.syncPushLocal();
+          await runPull(true);
+        } catch (err) {
+          showToast(err.message || "Invalid server URL.", "error");
+        }
+      });
+    }
+    if (btnSyncPush) {
+      btnSyncPush.addEventListener("click", async () => {
+        const res = await Store.syncPushLocal();
+        refreshAll();
+        if (res.ok) showToast("Local records uploaded to shared database.", "success");
+        else showToast(res.error || "Upload failed.", "error");
+      });
+    }
+    if (btnSyncPull) {
+      btnSyncPull.addEventListener("click", () => runPull(true));
+    }
+
+    if (Store.getSyncUrl()) {
+      Store.syncPull().then((r) => {
+        if (r.ok) refreshAll();
+        else renderSyncStatus();
+      });
+    }
+  }
+
+  /* ---------------- Complaint Photo Attachments ---------------- */
+  function renderPhotoPreview() {
+    if (!cmpPhotoPreview) return;
+    cmpPhotoPreview.innerHTML = pendingComplaintPhotos
+      .map(
+        (src, idx) => `
+          <div class="photo-thumb-wrap">
+            <img src="${escapeHtml(src)}" alt="Selected photo ${idx + 1}">
+            <button type="button" class="photo-thumb-remove" data-remove-photo="${idx}" aria-label="Remove photo">&times;</button>
+          </div>
+        `
+      )
+      .join("");
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Unsupported image format."));
+        img.onload = () => {
+          const maxDim = 800;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = String(reader.result || "");
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ---------------- First-Time User Welcome Tutorial ---------------- */
+  function renderTutorialSlide() {
+    const slide = TUTORIAL_SLIDES[tutorialIndex];
+    if (!slide) return;
+    if (tutorialStepCounter) tutorialStepCounter.textContent = `Step ${tutorialIndex + 1} of ${TUTORIAL_SLIDES.length}`;
+    if (tutorialIcon) tutorialIcon.innerHTML = slide.svg;
+    if (tutorialTitle) tutorialTitle.textContent = slide.title;
+    if (tutorialDesc) tutorialDesc.textContent = slide.desc;
+    if (tutorialDots) {
+      tutorialDots.innerHTML = TUTORIAL_SLIDES.map(
+        (_, idx) => `<span class="tutorial-dot${idx === tutorialIndex ? " is-active" : ""}"></span>`
+      ).join("");
+    }
+    if (btnTutorialPrev) btnTutorialPrev.disabled = tutorialIndex === 0;
+    if (btnTutorialNext) {
+      btnTutorialNext.textContent = tutorialIndex === TUTORIAL_SLIDES.length - 1 ? "Get Started" : "Next";
+    }
+  }
+
+  function openTutorial() {
+    if (!tutorialModal) return;
+    tutorialIndex = 0;
+    renderTutorialSlide();
+    tutorialModal.hidden = false;
+  }
+
+  function closeTutorial() {
+    if (!tutorialModal) return;
+    tutorialModal.hidden = true;
+    if (Store) Store.markTutorialSeen();
+  }
+
+  function bindTutorial() {
+    if (btnReplayTutorial) btnReplayTutorial.addEventListener("click", openTutorial);
+    if (btnHelpReplayTutorial) btnHelpReplayTutorial.addEventListener("click", openTutorial);
+    if (btnSkipTutorial) btnSkipTutorial.addEventListener("click", closeTutorial);
+    if (btnTutorialPrev) {
+      btnTutorialPrev.addEventListener("click", () => {
+        if (tutorialIndex > 0) {
+          tutorialIndex -= 1;
+          renderTutorialSlide();
+        }
+      });
+    }
+    if (btnTutorialNext) {
+      btnTutorialNext.addEventListener("click", () => {
+        if (tutorialIndex < TUTORIAL_SLIDES.length - 1) {
+          tutorialIndex += 1;
+          renderTutorialSlide();
+        } else {
+          closeTutorial();
+        }
+      });
+    }
+    if (btnClosePhotoModal && photoModal) {
+      btnClosePhotoModal.addEventListener("click", () => {
+        photoModal.hidden = true;
+      });
+      photoModal.addEventListener("click", (e) => {
+        if (e.target === photoModal) photoModal.hidden = true;
+      });
+    }
+    if (Store && !Store.hasSeenTutorial()) {
+      openTutorial();
+    }
   }
 
   /* ---------------- Event Bindings ---------------- */
@@ -1503,6 +1811,8 @@
       buildingInput: regBuildingName,
       unitLabel: regUnitLabel,
       unitInput: regUnitNumber,
+      blockGroup: regBlockGroup,
+      floorGroup: regFloorGroup,
       coordLabel: regCoordinatorLabel,
       coordPhoneLabel: regCoordinatorPhoneLabel
     });
@@ -1519,7 +1829,12 @@
         email: String(formData.get("email") || ""),
         role: String(formData.get("role") || "Resident"),
         buildingName: String(formData.get("buildingName") || ""),
+        houseName: String(formData.get("propertyType") || "") === "house" ? String(formData.get("buildingName") || "") : "",
+        block: String(formData.get("block") || ""),
+        floor: String(formData.get("floor") || ""),
         unitNumber: String(formData.get("unitNumber") || ""),
+        streetName: String(formData.get("streetName") || ""),
+        residentialArea: String(formData.get("residentialArea") || ""),
         address: String(formData.get("address") || ""),
         locality: Store.DEFAULT_COMMUNITY,
         coordinatorName: String(formData.get("coordinatorName") || ""),
@@ -1559,6 +1874,8 @@
         buildingInput: regBuildingName,
         unitLabel: regUnitLabel,
         unitInput: regUnitNumber,
+        blockGroup: regBlockGroup,
+        floorGroup: regFloorGroup,
         coordLabel: regCoordinatorLabel,
         coordPhoneLabel: regCoordinatorPhoneLabel
       });
@@ -1585,6 +1902,8 @@
           buildingInput: regBuildingName,
           unitLabel: regUnitLabel,
           unitInput: regUnitNumber,
+          blockGroup: regBlockGroup,
+          floorGroup: regFloorGroup,
           coordLabel: regCoordinatorLabel,
           coordPhoneLabel: regCoordinatorPhoneLabel
         });
@@ -1699,6 +2018,30 @@
       });
     }
 
+    if (cmpPhotosInput) {
+      cmpPhotosInput.addEventListener("change", async () => {
+        const files = Array.from(cmpPhotosInput.files || []).slice(0, 3 - pendingComplaintPhotos.length);
+        for (const file of files) {
+          try {
+            const compressed = await compressImageFile(file);
+            pendingComplaintPhotos.push(compressed);
+          } catch (err) {
+            showToast(err.message || "Could not attach photo.", "error");
+          }
+        }
+        cmpPhotosInput.value = "";
+        renderPhotoPreview();
+      });
+    }
+    if (cmpPhotoPreview) {
+      cmpPhotoPreview.addEventListener("click", (event) => {
+        const rm = event.target.closest("[data-remove-photo]");
+        if (!rm) return;
+        pendingComplaintPhotos.splice(Number(rm.dataset.removePhoto), 1);
+        renderPhotoPreview();
+      });
+    }
+
     if (complaintForm && Store) {
       complaintForm.addEventListener("submit", (event) => {
         event.preventDefault();
@@ -1715,6 +2058,7 @@
           address: String(fd.get("address") || ""),
           coordinatorName: String(fd.get("coordinatorName") || ""),
           coordinatorPhone: String(fd.get("coordinatorPhone") || ""),
+          photos: [...pendingComplaintPhotos],
           residentId: user?.memberId || null,
           residentName: user?.fullName || "Resident",
           residentPhone: user?.phone || ""
@@ -1732,6 +2076,8 @@
         }
 
         const created = Store.addComplaint(values);
+        pendingComplaintPhotos = [];
+        renderPhotoPreview();
         complaintForm.reset();
         setComplaintFormOpen(false);
         refreshAll();
@@ -1741,6 +2087,12 @@
 
     if (complaintsList && Store) {
       complaintsList.addEventListener("click", (event) => {
+        const photoBtn = event.target.closest("[data-photo-src]");
+        if (photoBtn && photoModal && photoModalImg) {
+          photoModalImg.src = photoBtn.dataset.photoSrc;
+          photoModal.hidden = false;
+          return;
+        }
         const btn = event.target.closest("[data-cmp-action]");
         if (!btn) return;
         const action = btn.dataset.cmpAction;
@@ -1970,7 +2322,12 @@
           phone: String(fd.get("phone") || ""),
           email: String(fd.get("email") || ""),
           buildingName: String(fd.get("buildingName") || ""),
+          houseName: String(fd.get("propertyType") || "") === "house" ? String(fd.get("buildingName") || "") : "",
+          block: String(fd.get("block") || ""),
+          floor: String(fd.get("floor") || ""),
           unitNumber: String(fd.get("unitNumber") || ""),
+          streetName: String(fd.get("streetName") || ""),
+          residentialArea: String(fd.get("residentialArea") || ""),
           locality: Store.DEFAULT_COMMUNITY,
           address: String(fd.get("address") || ""),
           coordinatorName: String(fd.get("coordinatorName") || ""),
@@ -2034,7 +2391,9 @@
 
     document.addEventListener("keydown", (event) => {
       if (event.key !== "Escape") return;
-      if (deleteModal && !deleteModal.hidden) closeDeleteModal();
+      if (photoModal && !photoModal.hidden) photoModal.hidden = true;
+      else if (tutorialModal && !tutorialModal.hidden) closeTutorial();
+      else if (deleteModal && !deleteModal.hidden) closeDeleteModal();
       else if (editModal && !editModal.hidden) closeEdit();
       else if (complaintUpdateModal && !complaintUpdateModal.hidden) complaintUpdateModal.hidden = true;
       else if (providerModal && !providerModal.hidden) providerModal.hidden = true;
@@ -2151,7 +2510,9 @@
     bindAlertsControls();
     bindModals();
     bindBackupControls();
+    bindSyncControls();
     bindWelcomeTip();
+    bindTutorial();
 
     const user = syncAuthChrome();
     refreshAll();

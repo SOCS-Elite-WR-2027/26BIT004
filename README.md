@@ -40,9 +40,18 @@ Student repository - Akshaya T - 26BIT004
 10. Full 5-stage complaint tracking until resolution (`Reported → Owner Notified → Provider Contacted → In Progress → Resolved`) with timeline
 11. Community announcements (All / Apartments / Houses), live notifications with unread badge, and 24×7 emergency assistance
 
+## Added in v1.0.4
+- **Expanded Residential Directory:** Distinct Apartment fields (`Block / Wing`, `Floor`, `Flat Number`), Individual House fields (`House Name`, `House / Door Number`), `Street Name`, `Residential Area`, and `Admin` role
+- **Enhanced Issue Portal:** Added `Security` and `Carpentry` categories (plus matching seeded local service providers), compressed **photo attachments** (up to 3 photos per issue + full-screen viewer), and Android multi-file picker (`onShowFileChooser`)
+- **First-Time User Tutorial:** Auto-opening 6-step illustrated welcome tour with `Skip`, `Back`, `Next`, and `Get Started` (replayable anytime)
+- **How It Works:** Permanent menu & dashboard guide with 6 illustrated feature cards and quick jump buttons
+- **Help & Support:** Direct calling for Emergency `112` (+ `100`, `101`, `108`, `181`, `1098`), owners/coordinators, service providers, and FAQ
+- **Shared SQLite Database (`server/connecta_server.py`):** Zero-dependency REST API + SQLite (`data/connecta.db`) for live cross-device sync across phones and laptops on Wi-Fi, plus automatic `localStorage` offline fallback
+
 ## Verification & APK Delivery
 - Run tests: `python tests/verify_connecta.py`
 - Rebuild signed APK: `powershell -ExecutionPolicy Bypass -File scripts/build_apk.ps1`
-- Start local APK server: `python scripts/serve_apk.py`
-- Direct APK path: `apk/Connecta.apk` (`259,203 bytes`, SHA-256 `8107d13ab5f65c2ef82119ffbc30f8208d0cf7a645be1c91a51a0b1176a3b1ca`)
+- Start shared DB + Web + APK server: `python server/connecta_server.py`
+- Standalone APK-only server: `python scripts/serve_apk.py`
+- Direct APK path: `apk/Connecta.apk` (`308,355 bytes`, SHA-256 `88dbb615e3c9791438be2563abe23ba4f91f9910083837b18b045baf56ea281b`)
 

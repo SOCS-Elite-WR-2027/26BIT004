@@ -133,7 +133,12 @@ def run() -> int:
     assert "Coimbatore" in INDEX_HTML and "Senjerimalai" in INDEX_HTML, "Missing Coimbatore -> Senjerimalai default location"
     assert "tel:112" in INDEX_HTML, "Missing direct Emergency 112 tel: link"
     assert "Apartment" in INDEX_HTML and "Individual House" in INDEX_HTML, "Missing Apartment / Individual House options"
-    print("[PASS] Senjerimalai default location, Apartment/House split, and Emergency 112 tel: link verified")
+    for marker in ["Carpentry", "Security", "view-howitworks", "view-help", "tutorialModal", "cmpPhotos", "syncServerUrl"]:
+        assert marker in INDEX_HTML, f"Missing required feature marker in index.html: {marker}"
+    for fn in ["hasSeenTutorial", "markTutorialSeen", "canManageRecords", "syncPull", "syncPushLocal", "setSyncUrl"]:
+        assert fn in STORAGE_JS, f"Missing storage helper: {fn}"
+    assert (ROOT / "server" / "connecta_server.py").exists(), "Missing server/connecta_server.py"
+    print("[PASS] Senjerimalai location, Apartment/House, photos, tutorial, How It Works, Help, and shared SQLite server verified")
 
     # 6. Security checks
     assert parser.has_csp, "Missing Content-Security-Policy meta tag in index.html"

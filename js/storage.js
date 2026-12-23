@@ -13,12 +13,16 @@
   const PROVIDERS_KEY = "connecta_providers_v1";
   const ANNOUNCEMENTS_KEY = "connecta_announcements_v1";
   const NOTIFICATIONS_KEY = "connecta_notifications_v1";
+  const TUTORIAL_KEY = "connecta_tutorial_seen_v1";
+  const SYNC_URL_KEY = "connecta_sync_url_v1";
 
   const COMPLAINT_CATEGORIES = [
     "Plumbing",
     "Electrical",
     "Water Supply",
     "Cleaning",
+    "Security",
+    "Carpentry",
     "Maintenance",
     "Other"
   ];
@@ -66,6 +70,17 @@
       isSample: true
     },
     {
+      id: "prov-carp-1",
+      name: "Kovai Wood & Carpentry Works",
+      category: "Carpentry",
+      contactPerson: "Murugesan V",
+      phone: "+91 98422 00106",
+      availability: "8:00 AM – 7:00 PM",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — doors, locks, cupboards & wood repairs.",
+      isSample: true
+    },
+    {
       id: "prov-water-1",
       name: "Senjerimalai Water Supply Desk",
       category: "Water Supply",
@@ -85,6 +100,17 @@
       availability: "7:00 AM – 6:00 PM",
       area: "Senjerimalai, Coimbatore",
       notes: "Sample local contact — update with apartment/street housekeeping number.",
+      isSample: true
+    },
+    {
+      id: "prov-sec-1",
+      name: "Senjerimalai Gate & Security Desk",
+      category: "Security",
+      contactPerson: "Selvam N",
+      phone: "+91 98422 00107",
+      availability: "24/7 Watchman & CCTV",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — update with apartment security cabin number.",
       isSample: true
     },
     {
@@ -251,11 +277,168 @@
     return sha256Hex(`${salt}::connecta_senjerimalai::${String(password || "")}`);
   }
 
+  /* ---------------- Shared Database Sync (Cross-Device) ---------------- */
+  let syncState = { connected: false, lastSyncedAt: null, lastError: "", url: "" };
+
+  function getSyncUrl() {
+    if (!isStorageAvailable()) return "";
+    const saved = (window.localStorage.getItem(SYNC_URL_KEY) || "").trim().replace(/\/+$/, "");
+    if (saved) return saved;
+    const loc = window.location;
+    if (loc && (loc.protocol === "http:" || loc.protocol === "https:") && loc.hostname !== "connecta.local") {
+      return loc.origin;
+    }
+    return "";
+  }
+
+  function setSyncUrl(url) {
+    if (!isStorageAvailable()) return "";
+    const clean = String(url || "").trim().replace(/\/+$/, "");
+    if (clean && !/^https?:\/\/[^\s/]+/i.test(clean)) {
+      throw new Error("Server URL must start with http:// or https:// (e.g., http://192.168.1.8:8080).");
+    }
+    if (clean) window.localStorage.setItem(SYNC_URL_KEY, clean);
+    else window.localStorage.removeItem(SYNC_URL_KEY);
+    syncState.url = clean;
+    syncState.lastError = "";
+    return clean;
+  }
+
+  function getSyncStatus() {
+    return { ...syncState, url: getSyncUrl() };
+  }
+
+  async function apiFetch(path, options = {}) {
+    const base = getSyncUrl();
+    if (!base || typeof window.fetch !== "function") return null;
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 4500) : null;
+    try {
+      const resp = await window.fetch(`${base}${path}`, {
+        ...options,
+        headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+        signal: controller ? controller.signal : undefined
+      });
+      if (!resp.ok) {
+        let msg = `HTTP ${resp.status}`;
+        try {
+          const errBody = await resp.json();
+          if (errBody?.error) msg = errBody.error;
+        } catch {
+          // ignore
+        }
+        const err = new Error(msg);
+        err.status = resp.status;
+        throw err;
+      }
+      const data = await resp.json();
+      syncState.connected = true;
+      syncState.lastError = "";
+      return data;
+    } catch (err) {
+      if (!err.status) {
+        syncState.connected = false;
+        syncState.lastError = err.message || "Offline — using local storage";
+      }
+      throw err;
+    } finally {
+      if (timer) window.clearTimeout(timer);
+    }
+  }
+
+  function syncFire(path, options) {
+    if (!getSyncUrl()) return;
+    apiFetch(path, options).catch(() => {
+      // Offline mode: local change stays persisted safely
+    });
+  }
+
+  async function syncPull() {
+    const base = getSyncUrl();
+    if (!base) {
+      syncState.connected = false;
+      syncState.url = "";
+      return { ok: false, reason: "no-url" };
+    }
+    try {
+      const state = await apiFetch("/api/state", { method: "GET" });
+      if (!state || !state.ok) return { ok: false, reason: "bad-response" };
+
+      if (Array.isArray(state.members)) {
+        const clean = state.members.map(sanitizeRecordShape).filter(Boolean);
+        writeJsonArray(STORAGE_KEY, clean);
+      }
+      if (Array.isArray(state.complaints)) {
+        writeJsonArray(COMPLAINTS_KEY, state.complaints);
+      }
+      if (Array.isArray(state.providers) && state.providers.length > 0) {
+        writeJsonArray(PROVIDERS_KEY, state.providers);
+      }
+      if (Array.isArray(state.announcements) && state.announcements.length > 0) {
+        writeJsonArray(ANNOUNCEMENTS_KEY, state.announcements);
+      }
+      if (Array.isArray(state.notifications)) {
+        writeJsonArray(NOTIFICATIONS_KEY, state.notifications);
+      }
+
+      syncState.connected = true;
+      syncState.lastSyncedAt = new Date().toISOString();
+      syncState.lastError = "";
+      syncState.url = base;
+      return { ok: true, serverTime: state.serverTime };
+    } catch (err) {
+      syncState.connected = false;
+      syncState.lastError = err.message || "Unable to reach shared database.";
+      return { ok: false, error: syncState.lastError };
+    }
+  }
+
+  async function syncPushLocal() {
+    const base = getSyncUrl();
+    if (!base) return { ok: false, error: "No shared server URL configured." };
+    try {
+      await apiFetch("/api/push-local", {
+        method: "POST",
+        body: JSON.stringify({
+          members: loadMembers(),
+          complaints: loadComplaints(),
+          providers: loadProviders(),
+          announcements: loadAnnouncements(),
+          notifications: loadNotifications()
+        })
+      });
+      return await syncPull();
+    } catch (err) {
+      return { ok: false, error: err.message || "Push failed." };
+    }
+  }
+
+  function hasSeenTutorial() {
+    if (!isStorageAvailable()) return true;
+    return window.localStorage.getItem(TUTORIAL_KEY) === "1";
+  }
+
+  function markTutorialSeen() {
+    if (!isStorageAvailable()) return;
+    window.localStorage.setItem(TUTORIAL_KEY, "1");
+  }
+
+  function canManageRecords(user = null) {
+    const current = user || getCurrentResident();
+    if (!current) return false;
+    return ["Admin", "Apartment Owner", "Local Coordinator", "Community Lead"].includes(current.role);
+  }
+
   /* ---------------- Community Members (Apartment & Individual House) ---------------- */
   function formatMemberRecord(data) {
     const propertyType = normalizePropertyType(data.propertyType);
     const unitNumber = normalizeText(data.unitNumber);
     const buildingName = normalizeText(data.buildingName);
+    const houseName = normalizeText(data.houseName);
+    const block = normalizeText(data.block);
+    const floor = normalizeText(data.floor);
+    const streetName = normalizeText(data.streetName);
+    const residentialArea = normalizeText(data.residentialArea);
     const address = normalizeText(data.address);
     const coordinatorName = normalizeText(data.coordinatorName);
     const coordinatorPhone = normalizeText(data.coordinatorPhone);
@@ -268,8 +451,13 @@
       district: DEFAULT_DISTRICT,
       community: DEFAULT_COMMUNITY,
       propertyType,
-      unitNumber,
       buildingName,
+      houseName,
+      block,
+      floor,
+      unitNumber,
+      streetName,
+      residentialArea,
       address,
       locality,
       coordinatorName,
@@ -364,6 +552,7 @@
     };
     members.unshift(record);
     saveMembers(members);
+    syncFire("/api/members", { method: "POST", body: JSON.stringify(record) });
     return record;
   }
 
@@ -387,6 +576,7 @@
 
     members[index] = updated;
     saveMembers(members);
+    syncFire(`/api/members/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(updated) });
     return updated;
   }
 
@@ -397,6 +587,7 @@
 
     const remaining = members.filter((member) => member.id !== id);
     saveMembers(remaining);
+    syncFire(`/api/members/${encodeURIComponent(id)}`, { method: "DELETE" });
     return target;
   }
 
@@ -429,8 +620,13 @@
         district: DEFAULT_DISTRICT,
         community: DEFAULT_COMMUNITY,
         propertyType: member?.propertyType || account.propertyType || "apartment",
-        unitNumber: member?.unitNumber || account.unitNumber || "",
         buildingName: member?.buildingName || account.buildingName || "",
+        houseName: member?.houseName || account.houseName || "",
+        block: member?.block || account.block || "",
+        floor: member?.floor || account.floor || "",
+        unitNumber: member?.unitNumber || account.unitNumber || "",
+        streetName: member?.streetName || account.streetName || "",
+        residentialArea: member?.residentialArea || account.residentialArea || "",
         address: member?.address || account.address || "",
         coordinatorName: member?.coordinatorName || account.coordinatorName || "",
         coordinatorPhone: member?.coordinatorPhone || account.coordinatorPhone || "",
@@ -475,8 +671,13 @@
       district: DEFAULT_DISTRICT,
       community: DEFAULT_COMMUNITY,
       propertyType: member.propertyType,
-      unitNumber: member.unitNumber,
       buildingName: member.buildingName,
+      houseName: member.houseName,
+      block: member.block,
+      floor: member.floor,
+      unitNumber: member.unitNumber,
+      streetName: member.streetName,
+      residentialArea: member.residentialArea,
       address: member.address,
       coordinatorName: member.coordinatorName,
       coordinatorPhone: member.coordinatorPhone,
@@ -486,6 +687,10 @@
     };
     accounts.push(account);
     saveAccounts(accounts);
+    syncFire("/api/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ accountId: account.id, phone: member.phone, password: data.password, member })
+    });
 
     window.localStorage.setItem(
       SESSION_KEY,
@@ -552,6 +757,7 @@
     };
     list.unshift(note);
     saveNotifications(list);
+    syncFire("/api/notifications", { method: "POST", body: JSON.stringify(note) });
     return note;
   }
 
@@ -561,18 +767,21 @@
     if (!target) return null;
     target.read = true;
     saveNotifications(list);
+    syncFire(`/api/notifications/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(target) });
     return target;
   }
 
   function markAllNotificationsRead() {
     const list = readJsonArray(NOTIFICATIONS_KEY).map((n) => ({ ...n, read: true }));
     saveNotifications(list);
+    syncFire("/api/notifications/mark-all-read", { method: "POST", body: "{}" });
     return list;
   }
 
   function clearReadNotifications() {
     const list = readJsonArray(NOTIFICATIONS_KEY).filter((n) => !n.read);
     saveNotifications(list);
+    syncFire("/api/notifications/clear-read", { method: "POST", body: "{}" });
     return list;
   }
 
@@ -608,6 +817,7 @@
     };
     list.unshift(item);
     saveAnnouncements(list);
+    syncFire("/api/announcements", { method: "POST", body: JSON.stringify(item) });
 
     pushNotification({
       title: `${item.priority} Announcement`,
@@ -623,6 +833,7 @@
     const target = list.find((a) => a.id === id);
     if (!target) return null;
     saveAnnouncements(list.filter((a) => a.id !== id));
+    syncFire(`/api/announcements/${encodeURIComponent(id)}`, { method: "DELETE" });
     return target;
   }
 
@@ -634,7 +845,17 @@
       writeJsonArray(PROVIDERS_KEY, DEFAULT_PROVIDERS);
       return [...DEFAULT_PROVIDERS];
     }
-    return readJsonArray(PROVIDERS_KEY);
+    const existing = readJsonArray(PROVIDERS_KEY);
+    const ids = new Set(existing.map((p) => p.id));
+    let changed = false;
+    DEFAULT_PROVIDERS.forEach((dp) => {
+      if (!ids.has(dp.id) && (dp.category === "Carpentry" || dp.category === "Security")) {
+        existing.push(dp);
+        changed = true;
+      }
+    });
+    if (changed) writeJsonArray(PROVIDERS_KEY, existing);
+    return existing;
   }
 
   function saveProviders(list) {
@@ -656,6 +877,7 @@
     };
     list.unshift(record);
     saveProviders(list);
+    syncFire("/api/providers", { method: "POST", body: JSON.stringify(record) });
     return record;
   }
 
@@ -676,6 +898,7 @@
     };
     list[index] = updated;
     saveProviders(list);
+    syncFire(`/api/providers/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(updated) });
     return updated;
   }
 
@@ -684,6 +907,7 @@
     const target = list.find((p) => p.id === id);
     if (!target) return null;
     saveProviders(list.filter((p) => p.id !== id));
+    syncFire(`/api/providers/${encodeURIComponent(id)}`, { method: "DELETE" });
     return target;
   }
 
@@ -737,6 +961,9 @@
       residentPhone: normalizeText(data.residentPhone),
       coordinatorName: notifyTarget,
       coordinatorPhone: notifyPhone,
+      photos: Array.isArray(data.photos)
+        ? data.photos.filter((p) => typeof p === "string" && p.startsWith("data:image/")).slice(0, 3)
+        : [],
       assignedProviderId: null,
       assignedProviderName: "",
       assignedProviderPhone: "",
@@ -761,6 +988,7 @@
 
     list.unshift(record);
     saveComplaints(list);
+    syncFire("/api/complaints", { method: "POST", body: JSON.stringify(record) });
 
     pushNotification({
       title: `New ${record.category} Issue (${record.ticketId})`,
@@ -791,6 +1019,7 @@
       at: now
     });
     saveComplaints(list);
+    syncFire(`/api/complaints/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(target) });
 
     pushNotification({
       title: `Owner/Coordinator Notified (${target.ticketId})`,
@@ -824,6 +1053,7 @@
       at: now
     });
     saveComplaints(list);
+    syncFire(`/api/complaints/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(target) });
 
     pushNotification({
       title: `Service Provider Contacted (${target.ticketId})`,
@@ -856,6 +1086,7 @@
       at: now
     });
     saveComplaints(list);
+    syncFire(`/api/complaints/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(target) });
 
     pushNotification({
       title: `Issue ${newStatus} (${target.ticketId})`,
@@ -872,6 +1103,7 @@
     const target = list.find((c) => c.id === id);
     if (!target) return null;
     saveComplaints(list.filter((c) => c.id !== id));
+    syncFire(`/api/complaints/${encodeURIComponent(id)}`, { method: "DELETE" });
     return target;
   }
 
@@ -1005,9 +1237,22 @@
     PROVIDERS_KEY,
     ANNOUNCEMENTS_KEY,
     NOTIFICATIONS_KEY,
+    TUTORIAL_KEY,
+    SYNC_URL_KEY,
     isStorageAvailable,
     normalizePhoneDigits,
     normalizePropertyType,
+    // Tutorial & Permissions
+    hasSeenTutorial,
+    markTutorialSeen,
+    canManageRecords,
+    // Cross-Device Shared DB Sync
+    getSyncUrl,
+    setSyncUrl,
+    getSyncStatus,
+    syncPull,
+    syncPushLocal,
+    apiFetch,
     // Members
     loadMembers,
     saveMembers,
