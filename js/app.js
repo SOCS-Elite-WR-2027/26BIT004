@@ -14,6 +14,8 @@
   const noResultsMessage = document.getElementById("noResultsMessage");
   const searchInput = document.getElementById("searchInput");
   const roleFilter = document.getElementById("roleFilter");
+  const groupBySelect = document.getElementById("groupBySelect");
+  const sortSelect = document.getElementById("sortSelect");
   const btnClearSearch = document.getElementById("btnClearSearch");
   const btnResetFilters = document.getElementById("btnResetFilters");
   const directoryCards = document.getElementById("directoryCards");
@@ -117,10 +119,57 @@
     });
   }
 
+  function sortMembers(members) {
+    const mode = sortSelect?.value || "newest";
+    const list = [...members];
+    if (mode === "name") {
+      list.sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""));
+    } else if (mode === "locality") {
+      list.sort(
+        (a, b) =>
+          (a.locality || "").localeCompare(b.locality || "") ||
+          (a.fullName || "").localeCompare(b.fullName || "")
+      );
+    } else {
+      list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+    return list;
+  }
+
+  function renderMemberCard(m) {
+    const updatedLabel = m.updatedAt
+      ? new Date(m.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
+      : "";
+    return `
+      <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
+        <div class="member-card-head">
+          <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
+          <div>
+            <h3 class="member-name">${escapeHtml(m.fullName)}</h3>
+            <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+          </div>
+        </div>
+        <dl class="member-details">
+          <div><dt>Phone</dt><dd>${escapeHtml(m.phone)}</dd></div>
+          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(m.email)}</dd></div>` : ""}
+          <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
+          <div><dt>Locality</dt><dd>${escapeHtml(m.locality)}</dd></div>
+          ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
+          ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
+        </dl>
+        <div class="member-card-actions">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
+          ${updatedLabel ? `<span class="card-meta-time">Updated ${escapeHtml(updatedLabel)}</span>` : ""}
+        </div>
+      </article>
+    `;
+  }
+
   function renderDirectory() {
     if (!window.ConnectaStore || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
     const allMembers = window.ConnectaStore.loadMembers();
-    const members = getFilteredMembers(allMembers);
+    const members = sortMembers(getFilteredMembers(allMembers));
     updateCounts(members.length, allMembers.length);
 
     if (allMembers.length === 0) {
@@ -157,33 +206,36 @@
     directoryCards.hidden = !showCards;
     directoryTableWrap.hidden = showCards;
 
-    directoryCards.innerHTML = members
-      .map(
-        (m) => `
-          <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
-            <div class="member-card-head">
-              <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
-              <div>
-                <h3 class="member-name">${escapeHtml(m.fullName)}</h3>
-                <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+    const groupBy = groupBySelect?.value || "none";
+    if (showCards && groupBy !== "none") {
+      const groups = new Map();
+      members.forEach((m) => {
+        const key = groupBy === "role" ? m.role || "Resident" : m.locality || "Unspecified Locality";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(m);
+      });
+      const sortedKeys = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b));
+      directoryCards.classList.remove("directory-grid");
+      directoryCards.innerHTML = sortedKeys
+        .map((key) => {
+          const items = groups.get(key);
+          return `
+            <div class="group-section">
+              <div class="group-header">
+                <h3>${escapeHtml(key)}</h3>
+                <span class="count-pill">${items.length} ${items.length === 1 ? "member" : "members"}</span>
+              </div>
+              <div class="directory-grid">
+                ${items.map(renderMemberCard).join("")}
               </div>
             </div>
-            <dl class="member-details">
-              <div><dt>Phone</dt><dd>${escapeHtml(m.phone)}</dd></div>
-              ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(m.email)}</dd></div>` : ""}
-              <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
-              <div><dt>Locality</dt><dd>${escapeHtml(m.locality)}</dd></div>
-              ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
-              ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
-            </dl>
-            <div class="member-card-actions">
-              <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
-              <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
-            </div>
-          </article>
-        `
-      )
-      .join("");
+          `;
+        })
+        .join("");
+    } else {
+      directoryCards.classList.add("directory-grid");
+      directoryCards.innerHTML = members.map(renderMemberCard).join("");
+    }
 
     directoryTableBody.innerHTML = members
       .map(
@@ -211,12 +263,16 @@
     const reset = () => {
       if (searchInput) searchInput.value = "";
       if (roleFilter) roleFilter.value = "ALL";
+      if (groupBySelect) groupBySelect.value = "none";
+      if (sortSelect) sortSelect.value = "newest";
       renderDirectory();
       if (searchInput) searchInput.focus();
     };
 
     if (searchInput) searchInput.addEventListener("input", renderDirectory);
     if (roleFilter) roleFilter.addEventListener("change", renderDirectory);
+    if (groupBySelect) groupBySelect.addEventListener("change", renderDirectory);
+    if (sortSelect) sortSelect.addEventListener("change", renderDirectory);
     if (btnClearSearch) btnClearSearch.addEventListener("click", reset);
     if (btnResetFilters) btnResetFilters.addEventListener("click", reset);
   }
@@ -412,6 +468,13 @@
           return;
         }
 
+        const duplicate = window.ConnectaStore.findDuplicateMember(values, memberId);
+        if (duplicate) {
+          showFormErrors(editForm, { phone: `Matches existing record for ${duplicate.fullName}.` }, "edit-err-");
+          showToast(`Duplicate entry detected (${duplicate.fullName}).`, "error");
+          return;
+        }
+
         const updated = window.ConnectaStore.updateMember(memberId, values);
         if (!updated) {
           showToast("Unable to update record. Please try again.", "error");
@@ -452,6 +515,13 @@
       if (Object.keys(errors).length > 0) {
         showFormErrors(registerForm, errors);
         showToast("Please fix the highlighted fields before saving.", "error");
+        return;
+      }
+
+      const duplicate = window.ConnectaStore.findDuplicateMember(values);
+      if (duplicate) {
+        showFormErrors(registerForm, { phone: `Matches existing record for ${duplicate.fullName}.` });
+        showToast(`Duplicate entry prevented: ${duplicate.fullName} already exists.`, "error");
         return;
       }
 

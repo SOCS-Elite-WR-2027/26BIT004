@@ -25,19 +25,54 @@
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
   }
 
+  function normalizeText(value) {
+    return String(value || "").trim().replace(/\s+/g, " ");
+  }
+
+  function normalizePhoneDigits(phone) {
+    return String(phone || "").replace(/\D/g, "");
+  }
+
+  function formatMemberRecord(data) {
+    return {
+      fullName: normalizeText(data.fullName),
+      phone: normalizeText(data.phone),
+      email: normalizeText(data.email).toLowerCase(),
+      address: normalizeText(data.address),
+      locality: normalizeText(data.locality),
+      role: normalizeText(data.role) || "Resident",
+      skills: normalizeText(data.skills),
+      notes: normalizeText(data.notes)
+    };
+  }
+
+  function findDuplicateMember(data, excludeId = null) {
+    const phoneDigits = normalizePhoneDigits(data.phone);
+    const nameKey = normalizeText(data.fullName).toLowerCase();
+    const localityKey = normalizeText(data.locality).toLowerCase();
+
+    return (
+      loadMembers().find((member) => {
+        if (excludeId && member.id === excludeId) return false;
+        const existingDigits = normalizePhoneDigits(member.phone);
+        if (phoneDigits && existingDigits && phoneDigits === existingDigits) return true;
+        return (
+          nameKey &&
+          localityKey &&
+          normalizeText(member.fullName).toLowerCase() === nameKey &&
+          normalizeText(member.locality).toLowerCase() === localityKey
+        );
+      }) || null
+    );
+  }
+
   function addMember(data) {
     const members = loadMembers();
     const now = new Date().toISOString();
+    const formatted = formatMemberRecord(data);
     const record = {
       id: generateId(),
-      fullName: data.fullName.trim(),
-      phone: data.phone.trim(),
-      email: (data.email || "").trim(),
-      address: data.address.trim(),
-      locality: data.locality.trim(),
-      role: data.role || "Resident",
-      skills: (data.skills || "").trim(),
-      notes: (data.notes || "").trim(),
+      ...formatted,
       createdAt: now,
       updatedAt: now
     };
@@ -56,16 +91,11 @@
     if (index === -1) return null;
 
     const existing = members[index];
+    const formatted = formatMemberRecord(data);
     const updated = {
       ...existing,
-      fullName: data.fullName.trim(),
-      phone: data.phone.trim(),
-      email: (data.email || "").trim(),
-      address: data.address.trim(),
-      locality: data.locality.trim(),
-      role: data.role || existing.role || "Resident",
-      skills: (data.skills || "").trim(),
-      notes: (data.notes || "").trim(),
+      ...formatted,
+      role: formatted.role || existing.role || "Resident",
       updatedAt: new Date().toISOString()
     };
 
@@ -91,6 +121,8 @@
     addMember,
     getMemberById,
     updateMember,
-    deleteMember
+    deleteMember,
+    findDuplicateMember,
+    formatMemberRecord
   };
 })();
