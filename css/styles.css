@@ -1001,6 +1001,19 @@ textarea:focus-visible {
   margin-top: 1.25rem;
 }
 
+.storage-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.file-btn {
+  margin: 0;
+  cursor: pointer;
+}
+
 .outcome-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

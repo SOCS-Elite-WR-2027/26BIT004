@@ -2,6 +2,31 @@
   "use strict";
 
   const STORAGE_KEY = "connecta_members_v1";
+  const BACKUP_KEY = "connecta_members_v1_backup";
+
+  function isStorageAvailable() {
+    try {
+      const testKey = "__connecta_probe__";
+      window.localStorage.setItem(testKey, "1");
+      window.localStorage.removeItem(testKey);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function sanitizeRecordShape(item) {
+    if (!item || typeof item !== "object") return null;
+    const formatted = formatMemberRecord(item);
+    if (!formatted.fullName || !formatted.phone) return null;
+    const now = new Date().toISOString();
+    return {
+      id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : generateId(),
+      ...formatted,
+      createdAt: typeof item.createdAt === "string" ? item.createdAt : now,
+      updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : now
+    };
+  }
 
   function generateId() {
     if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -11,18 +36,94 @@
   }
 
   function loadMembers() {
+    if (!isStorageAvailable()) return [];
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (!raw) return [];
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          return parsed.map(sanitizeRecordShape).filter(Boolean);
+        }
+      }
+      // Attempt automatic recovery from backup if primary key is missing/corrupt
+      const backupRaw = window.localStorage.getItem(BACKUP_KEY);
+      if (backupRaw) {
+        const backupParsed = JSON.parse(backupRaw);
+        if (Array.isArray(backupParsed)) {
+          const recovered = backupParsed.map(sanitizeRecordShape).filter(Boolean);
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(recovered));
+          return recovered;
+        }
+      }
+      return [];
     } catch {
       return [];
     }
   }
 
   function saveMembers(members) {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+    if (!isStorageAvailable()) {
+      throw new Error("Local storage is unavailable on this device or browser.");
+    }
+    const serialized = JSON.stringify(members);
+    const previous = window.localStorage.getItem(STORAGE_KEY);
+    if (previous) {
+      window.localStorage.setItem(BACKUP_KEY, previous);
+    }
+    window.localStorage.setItem(STORAGE_KEY, serialized);
+  }
+
+  function exportMembersJson() {
+    return JSON.stringify(
+      {
+        app: "Connecta – Local Community",
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        members: loadMembers()
+      },
+      null,
+      2
+    );
+  }
+
+  function importMembersJson(rawJson) {
+    const parsed = JSON.parse(rawJson);
+    const incomingList = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.members)
+        ? parsed.members
+        : null;
+    if (!incomingList) {
+      throw new Error("Invalid backup file format. Expected a Connecta JSON export.");
+    }
+
+    const existing = loadMembers();
+    const seenPhones = new Set(existing.map((m) => normalizePhoneDigits(m.phone)));
+    let added = 0;
+
+    incomingList.forEach((rawItem) => {
+      const clean = sanitizeRecordShape(rawItem);
+      if (!clean) return;
+      const digits = normalizePhoneDigits(clean.phone);
+      if (digits && seenPhones.has(digits)) return;
+      existing.push(clean);
+      if (digits) seenPhones.add(digits);
+      added += 1;
+    });
+
+    saveMembers(existing);
+    return { added, total: existing.length };
+  }
+
+  function getStorageInfo() {
+    const available = isStorageAvailable();
+    const members = available ? loadMembers() : [];
+    const raw = available ? window.localStorage.getItem(STORAGE_KEY) || "" : "";
+    return {
+      available,
+      recordCount: members.length,
+      bytesUsed: raw.length
+    };
   }
 
   function normalizeText(value) {
@@ -116,6 +217,8 @@
 
   window.ConnectaStore = {
     STORAGE_KEY,
+    BACKUP_KEY,
+    isStorageAvailable,
     loadMembers,
     saveMembers,
     addMember,
@@ -123,6 +226,9 @@
     updateMember,
     deleteMember,
     findDuplicateMember,
-    formatMemberRecord
+    formatMemberRecord,
+    exportMembersJson,
+    importMembersJson,
+    getStorageInfo
   };
 })();

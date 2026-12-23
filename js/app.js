@@ -19,6 +19,9 @@
   const summaryTopRoleMeta = document.getElementById("summaryTopRoleMeta");
   const summaryRoleBars = document.getElementById("summaryRoleBars");
   const summaryLocalityBars = document.getElementById("summaryLocalityBars");
+  const storageStatusText = document.getElementById("storageStatusText");
+  const btnExportBackup = document.getElementById("btnExportBackup");
+  const importBackupInput = document.getElementById("importBackupInput");
   const directoryCountPill = document.getElementById("directoryCountPill");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
@@ -187,6 +190,59 @@
 
     renderBarList(summaryRoleBars, sortedRoles, total);
     renderBarList(summaryLocalityBars, sortedLocalities, total);
+
+    if (storageStatusText && window.ConnectaStore.getStorageInfo) {
+      const info = window.ConnectaStore.getStorageInfo();
+      storageStatusText.textContent = info.available
+        ? `Persistent localStorage active • ${info.recordCount} ${info.recordCount === 1 ? "record" : "records"} stored (${(info.bytesUsed / 1024).toFixed(2)} KB) with automatic recovery backup.`
+        : "Warning: Browser localStorage is unavailable. Export backups to avoid losing data.";
+    }
+  }
+
+  function bindBackupControls() {
+    if (btnExportBackup && window.ConnectaStore) {
+      btnExportBackup.addEventListener("click", () => {
+        try {
+          const json = window.ConnectaStore.exportMembersJson();
+          const blob = new Blob([json], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `connecta-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          showToast("Backup exported successfully.", "success");
+        } catch (err) {
+          showToast(err.message || "Could not export backup.", "error");
+        }
+      });
+    }
+
+    if (importBackupInput && window.ConnectaStore) {
+      importBackupInput.addEventListener("change", () => {
+        const file = importBackupInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const result = window.ConnectaStore.importMembersJson(String(reader.result || ""));
+            renderDirectory();
+            showToast(`Imported ${result.added} new ${result.added === 1 ? "record" : "records"} (${result.total} total).`, "success");
+          } catch (err) {
+            showToast(err.message || "Failed to import backup file.", "error");
+          } finally {
+            importBackupInput.value = "";
+          }
+        };
+        reader.onerror = () => {
+          showToast("Unable to read the selected backup file.", "error");
+          importBackupInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+    }
   }
 
   function renderDashboard(allMembers = null) {
@@ -836,6 +892,7 @@
     bindSearch();
     bindEditWorkflow();
     bindDeleteWorkflow();
+    bindBackupControls();
     renderDirectory();
   });
 })();

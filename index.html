@@ -346,6 +346,20 @@
         </div>
 
         <article class="card summary-outcome-card">
+          <div class="storage-card-head">
+            <div>
+              <h3 class="card-title">Data Storage &amp; Backup</h3>
+              <p class="section-subtitle" id="storageStatusText">Checking local storage status...</p>
+            </div>
+            <div class="card-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="btnExportBackup">Export JSON Backup</button>
+              <label class="btn btn-secondary btn-sm file-btn" for="importBackupInput">Import Backup</label>
+              <input type="file" id="importBackupInput" accept="application/json,.json" hidden>
+            </div>
+          </div>
+        </article>
+
+        <article class="card summary-outcome-card">
           <h3 class="card-title">Application Outcome &amp; Use</h3>
           <div class="outcome-grid">
             <div class="outcome-item">
