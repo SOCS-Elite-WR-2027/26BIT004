@@ -1,31 +1,82 @@
 (() => {
   "use strict";
 
+  const Store = window.ConnectaStore;
+  const WELCOME_KEY = "connecta_welcome_dismissed_v1";
+
+  const ALLOWED_ROLES = new Set([
+    "Resident",
+    "Apartment Owner",
+    "Local Coordinator",
+    "Volunteer",
+    "Community Lead",
+    "Emergency Contact",
+    "Local Business",
+    "Senior Citizen"
+  ]);
+
+  /* ---------------- Cached DOM Elements ---------------- */
   const views = Array.from(document.querySelectorAll(".view"));
   const navTriggers = Array.from(document.querySelectorAll("[data-nav]"));
   const mainNav = document.getElementById("mainNav");
+  const bottomNav = document.getElementById("bottomNav");
+  const heroBanner = document.getElementById("heroBanner");
   const menuToggle = document.getElementById("menuToggle");
   const toastRegion = document.getElementById("toastRegion");
-  const registerForm = document.getElementById("registerForm");
+  const btnLogout = document.getElementById("btnLogout");
+  const navOpenComplaintsBadge = document.getElementById("navOpenComplaintsBadge");
+  const navUnreadBadge = document.getElementById("navUnreadBadge");
+
+  // Auth
+  const tabAuthLogin = document.getElementById("tabAuthLogin");
+  const tabAuthRegister = document.getElementById("tabAuthRegister");
+  const panelAuthLogin = document.getElementById("panelAuthLogin");
+  const panelAuthRegister = document.getElementById("panelAuthRegister");
+  const btnGoToRegister = document.getElementById("btnGoToRegister");
+  const btnGoToLogin = document.getElementById("btnGoToLogin");
+  const loginForm = document.getElementById("loginForm");
+  const authRegisterForm = document.getElementById("authRegisterForm");
+  const authBuildingLabel = document.getElementById("authBuildingLabel");
+  const authUnitLabel = document.getElementById("authUnitLabel");
+  const authCoordinatorLabel = document.getElementById("authCoordinatorLabel");
+  const authCoordinatorPhoneLabel = document.getElementById("authCoordinatorPhoneLabel");
+  const authBuildingName = document.getElementById("authBuildingName");
+  const authUnitNumber = document.getElementById("authUnitNumber");
+
+  // Dashboard
+  const residentProfileBanner = document.getElementById("residentProfileBanner");
+  const residentAvatar = document.getElementById("residentAvatar");
+  const residentNameLabel = document.getElementById("residentNameLabel");
+  const residentTypeBadge = document.getElementById("residentTypeBadge");
+  const residentRoleBadge = document.getElementById("residentRoleBadge");
+  const residentAddressMeta = document.getElementById("residentAddressMeta");
   const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
-  const dashLocalitiesCount = document.getElementById("dashLocalitiesCount");
+  const dashApartmentsCount = document.getElementById("dashApartmentsCount");
+  const dashHousesCount = document.getElementById("dashHousesCount");
+  const dashOpenComplaintsCount = document.getElementById("dashOpenComplaintsCount");
   const dashVolunteersCount = document.getElementById("dashVolunteersCount");
+  const dashUnreadAlertsCount = document.getElementById("dashUnreadAlertsCount");
+  const dashLocalitiesCount = document.getElementById("dashLocalitiesCount");
   const dashEmailCount = document.getElementById("dashEmailCount");
   const dashRecentList = document.getElementById("dashRecentList");
-  const summaryStatus = document.getElementById("summaryStatus");
-  const summaryLastUpdated = document.getElementById("summaryLastUpdated");
-  const summaryCompleteness = document.getElementById("summaryCompleteness");
-  const summaryTopRole = document.getElementById("summaryTopRole");
-  const summaryTopRoleMeta = document.getElementById("summaryTopRoleMeta");
-  const summaryRoleBars = document.getElementById("summaryRoleBars");
-  const summaryLocalityBars = document.getElementById("summaryLocalityBars");
-  const storageStatusText = document.getElementById("storageStatusText");
-  const btnExportBackup = document.getElementById("btnExportBackup");
-  const importBackupInput = document.getElementById("importBackupInput");
+  const dashRecentComplaints = document.getElementById("dashRecentComplaints");
   const welcomeTip = document.getElementById("welcomeTip");
   const btnDismissWelcome = document.getElementById("btnDismissWelcome");
-  const WELCOME_KEY = "connecta_welcome_dismissed_v1";
+
+  // Register (Add Member)
+  const registerForm = document.getElementById("registerForm");
+  const regBuildingLabel = document.getElementById("regBuildingLabel");
+  const regUnitLabel = document.getElementById("regUnitLabel");
+  const regCoordinatorLabel = document.getElementById("regCoordinatorLabel");
+  const regCoordinatorPhoneLabel = document.getElementById("regCoordinatorPhoneLabel");
+  const regBuildingName = document.getElementById("regBuildingName");
+  const regUnitNumber = document.getElementById("regUnitNumber");
+
+  // Directory
   const directoryCountPill = document.getElementById("directoryCountPill");
+  const segCountAll = document.getElementById("segCountAll");
+  const segCountApartment = document.getElementById("segCountApartment");
+  const segCountHouse = document.getElementById("segCountHouse");
   const directoryEmpty = document.getElementById("directoryEmpty");
   const directoryNoResults = document.getElementById("directoryNoResults");
   const noResultsMessage = document.getElementById("noResultsMessage");
@@ -41,20 +92,126 @@
   const btnViewCards = document.getElementById("btnViewCards");
   const btnViewTable = document.getElementById("btnViewTable");
   const btnTogglePrivacy = document.getElementById("btnTogglePrivacy");
+
+  // Complaints
+  const complaintsCountPill = document.getElementById("complaintsCountPill");
+  const btnToggleComplaintForm = document.getElementById("btnToggleComplaintForm");
+  const btnCloseComplaintForm = document.getElementById("btnCloseComplaintForm");
+  const btnCancelComplaintForm = document.getElementById("btnCancelComplaintForm");
+  const btnEmptyReportComplaint = document.getElementById("btnEmptyReportComplaint");
+  const complaintFormCard = document.getElementById("complaintFormCard");
+  const complaintForm = document.getElementById("complaintForm");
+  const cmpCountAll = document.getElementById("cmpCountAll");
+  const cmpCountApartment = document.getElementById("cmpCountApartment");
+  const cmpCountHouse = document.getElementById("cmpCountHouse");
+  const cmpSearchInput = document.getElementById("cmpSearchInput");
+  const cmpCategoryFilter = document.getElementById("cmpCategoryFilter");
+  const cmpStatusFilter = document.getElementById("cmpStatusFilter");
+  const btnClearComplaintFilters = document.getElementById("btnClearComplaintFilters");
+  const complaintsEmpty = document.getElementById("complaintsEmpty");
+  const complaintsList = document.getElementById("complaintsList");
+
+  // Contacts & Emergency
+  const emergencyGrid = document.getElementById("emergencyGrid");
+  const ownersContactsList = document.getElementById("ownersContactsList");
+  const providersList = document.getElementById("providersList");
+  const providerCategoryFilter = document.getElementById("providerCategoryFilter");
+  const btnAddProvider = document.getElementById("btnAddProvider");
+
+  // Alerts (Announcements & Notifications)
+  const btnToggleAnnouncementForm = document.getElementById("btnToggleAnnouncementForm");
+  const btnCloseAnnouncementForm = document.getElementById("btnCloseAnnouncementForm");
+  const btnCancelAnnouncementForm = document.getElementById("btnCancelAnnouncementForm");
+  const announcementFormCard = document.getElementById("announcementFormCard");
+  const announcementForm = document.getElementById("announcementForm");
+  const annAudienceFilter = document.getElementById("annAudienceFilter");
+  const announcementsList = document.getElementById("announcementsList");
+  const notificationsList = document.getElementById("notificationsList");
+  const btnMarkAllRead = document.getElementById("btnMarkAllRead");
+  const btnClearReadNotes = document.getElementById("btnClearReadNotes");
+
+  // Summary & Backup
+  const summaryStatus = document.getElementById("summaryStatus");
+  const summaryLastUpdated = document.getElementById("summaryLastUpdated");
+  const summaryCompleteness = document.getElementById("summaryCompleteness");
+  const summaryTopRole = document.getElementById("summaryTopRole");
+  const summaryTopRoleMeta = document.getElementById("summaryTopRoleMeta");
+  const summaryResolutionRate = document.getElementById("summaryResolutionRate");
+  const summaryResolutionMeta = document.getElementById("summaryResolutionMeta");
+  const summaryPropertyBars = document.getElementById("summaryPropertyBars");
+  const summaryRoleBars = document.getElementById("summaryRoleBars");
+  const summaryComplaintBars = document.getElementById("summaryComplaintBars");
+  const summaryLocalityBars = document.getElementById("summaryLocalityBars");
+  const storageStatusText = document.getElementById("storageStatusText");
+  const btnExportBackup = document.getElementById("btnExportBackup");
+  const btnCopyBackup = document.getElementById("btnCopyBackup");
+  const importBackupInput = document.getElementById("importBackupInput");
+
+  // Modals
   const editModal = document.getElementById("editModal");
   const editForm = document.getElementById("editForm");
   const btnCloseEditModal = document.getElementById("btnCloseEditModal");
   const btnCancelEdit = document.getElementById("btnCancelEdit");
+
+  const complaintUpdateModal = document.getElementById("complaintUpdateModal");
+  const complaintUpdateForm = document.getElementById("complaintUpdateForm");
+  const cmpUpdateSubtitle = document.getElementById("cmpUpdateSubtitle");
+  const cmpAssignProvider = document.getElementById("cmpAssignProvider");
+  const cmpUpdateStatus = document.getElementById("cmpUpdateStatus");
+  const cmpUpdateNote = document.getElementById("cmpUpdateNote");
+  const btnCloseCmpUpdateModal = document.getElementById("btnCloseCmpUpdateModal");
+  const btnCancelCmpUpdate = document.getElementById("btnCancelCmpUpdate");
+
+  const providerModal = document.getElementById("providerModal");
+  const providerModalTitle = document.getElementById("providerModalTitle");
+  const providerForm = document.getElementById("providerForm");
+  const btnCloseProviderModal = document.getElementById("btnCloseProviderModal");
+  const btnCancelProvider = document.getElementById("btnCancelProvider");
+
   const deleteModal = document.getElementById("deleteModal");
+  const deleteModalTitle = document.getElementById("deleteModalTitle");
   const deleteMemberName = document.getElementById("deleteMemberName");
   const btnCloseDeleteModal = document.getElementById("btnCloseDeleteModal");
   const btnCancelDelete = document.getElementById("btnCancelDelete");
   const btnConfirmDelete = document.getElementById("btnConfirmDelete");
 
+  /* ---------------- UI State ---------------- */
   let directoryLayout = "cards";
+  let propertyFilter = "ALL";
+  let complaintPropFilter = "ALL";
   let lastAddedId = null;
-  let pendingDeleteId = null;
   let maskContacts = false;
+  let pendingDelete = null; // { kind: 'member'|'complaint'|'provider'|'announcement', id, label }
+
+  /* ---------------- Utility Helpers ---------------- */
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function sanitizeTelHref(phone) {
+    const cleaned = String(phone || "").replace(/[^\d+]/g, "");
+    return cleaned ? `tel:${cleaned}` : "";
+  }
+
+  function getInitials(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "C";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function propertyLabel(type) {
+    return type === "house" ? "Individual House" : "Apartment";
+  }
+
+  function statusClass(status) {
+    return `status-${String(status || "Reported").replace(/\s+/g, "-")}`;
+  }
 
   function maskPhone(phone) {
     const str = String(phone || "");
@@ -67,28 +224,79 @@
     const str = String(email || "");
     if (!maskContacts || !str.includes("@")) return str;
     const [user, domain] = str.split("@");
-    const visible = user.slice(0, 1);
-    return `${visible}***@${domain}`;
+    return `${user.slice(0, 1)}***@${domain}`;
   }
 
-  function escapeHtml(value) {
-    return String(value ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;")
-      .replace(/'/g, "&#39;");
+  function formatDateShort(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   }
 
-  function getInitials(name) {
-    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
-    if (parts.length === 0) return "C";
-    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  function formatDateTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+
+  function showToast(message, type = "info") {
+    if (!toastRegion) return;
+    while (toastRegion.children.length >= 2) {
+      toastRegion.firstElementChild.remove();
+    }
+    const toast = document.createElement("div");
+    toast.className = `toast ${type === "success" ? "is-success" : type === "error" ? "is-error" : ""}`;
+    toast.textContent = message;
+    toastRegion.appendChild(toast);
+    window.setTimeout(() => toast.remove(), 3000);
+  }
+
+  /* ---------------- Auth Chrome & Navigation ---------------- */
+  function syncAuthChrome() {
+    const user = Store ? Store.getCurrentResident() : null;
+    const signedIn = Boolean(user);
+
+    if (mainNav) mainNav.hidden = !signedIn;
+    if (bottomNav) bottomNav.hidden = !signedIn;
+    if (heroBanner) heroBanner.hidden = !signedIn;
+    if (btnLogout) btnLogout.hidden = !signedIn;
+    if (menuToggle) menuToggle.hidden = !signedIn;
+
+    if (residentProfileBanner) {
+      residentProfileBanner.hidden = !signedIn;
+      if (signedIn) {
+        if (residentAvatar) residentAvatar.textContent = getInitials(user.fullName);
+        if (residentNameLabel) residentNameLabel.textContent = user.fullName;
+        if (residentTypeBadge) {
+          residentTypeBadge.textContent = propertyLabel(user.propertyType);
+          residentTypeBadge.classList.toggle("is-house", user.propertyType === "house");
+        }
+        if (residentRoleBadge) residentRoleBadge.textContent = user.role || "Resident";
+        if (residentAddressMeta) {
+          const parts = [
+            "Coimbatore → Senjerimalai",
+            user.buildingName,
+            user.unitNumber,
+            user.address
+          ].filter(Boolean);
+          residentAddressMeta.textContent = parts.join(" • ");
+        }
+      }
+    }
+    return user;
   }
 
   function setActiveView(viewName, options = {}) {
-    const targetId = `view-${viewName}`;
+    const user = Store ? Store.getCurrentResident() : null;
+    const targetName = !user && viewName !== "auth" ? "auth" : viewName;
+    const targetId = `view-${targetName}`;
     const targetView = document.getElementById(targetId);
     if (!targetView) return;
 
@@ -100,7 +308,7 @@
 
     navTriggers.forEach((el) => {
       if (el.classList.contains("nav-btn") || el.classList.contains("bottom-nav-btn")) {
-        const isActive = el.dataset.nav === viewName;
+        const isActive = el.dataset.nav === targetName;
         el.classList.toggle("is-active", isActive);
         if (isActive) {
           el.setAttribute("aria-current", "page");
@@ -110,6 +318,8 @@
       }
     });
 
+    if (heroBanner) heroBanner.hidden = targetName !== "dashboard";
+
     if (mainNav) mainNav.classList.remove("is-open");
     if (menuToggle) menuToggle.setAttribute("aria-expanded", "false");
 
@@ -118,455 +328,75 @@
     }
   }
 
-  function showToast(message, type = "info") {
-    if (!toastRegion) return;
-    const toast = document.createElement("div");
-    toast.className = `toast ${type === "success" ? "is-success" : type === "error" ? "is-error" : ""}`;
-    toast.textContent = message;
-    toastRegion.appendChild(toast);
-    window.setTimeout(() => toast.remove(), 3500);
+  function updateNavBadges() {
+    if (!Store) return;
+    const openCount = Store.loadComplaints().filter((c) => c.status !== "Resolved").length;
+    const unreadCount = Store.getUnreadNotificationCount();
+
+    if (navOpenComplaintsBadge) {
+      navOpenComplaintsBadge.textContent = String(openCount);
+      navOpenComplaintsBadge.hidden = openCount === 0;
+    }
+    if (navUnreadBadge) {
+      navUnreadBadge.textContent = String(unreadCount);
+      navUnreadBadge.hidden = unreadCount === 0;
+    }
+    if (dashOpenComplaintsCount) dashOpenComplaintsCount.textContent = String(openCount);
+    if (dashUnreadAlertsCount) dashUnreadAlertsCount.textContent = String(unreadCount);
   }
 
-  function renderBarList(container, entries, total) {
-    if (!container) return;
-    if (entries.length === 0 || total === 0) {
-      container.innerHTML = '<p class="placeholder-note">No records yet.</p>';
-      return;
-    }
-    container.innerHTML = entries
-      .map(([label, count]) => {
-        const pct = Math.round((count / total) * 100);
-        return `
-          <div class="bar-row">
-            <div class="bar-meta">
-              <span>${escapeHtml(label)}</span>
-              <span>${count} (${pct}%)</span>
-            </div>
-            <div class="bar-track" aria-hidden="true">
-              <div class="bar-fill" style="width:${pct}%"></div>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-  }
+  /* ---------------- Dynamic Property Type Labels ---------------- */
+  function syncPropertyTypeLabels(form, labels) {
+    if (!form) return;
+    const checked = form.querySelector('input[name="propertyType"]:checked');
+    const isHouse = checked?.value === "house";
 
-  function renderSummary(allMembers = null) {
-    if (!window.ConnectaStore) return;
-    const members = allMembers ?? window.ConnectaStore.loadMembers();
-    const total = members.length;
-
-    if (summaryStatus) {
-      summaryStatus.textContent = total === 0 ? "Empty" : total < 5 ? "Growing" : "Active";
-    }
-
-    if (summaryLastUpdated) {
-      if (total === 0) {
-        summaryLastUpdated.textContent = "No records saved yet.";
-      } else {
-        const latest = members.reduce((max, m) => {
-          const ts = new Date(m.updatedAt || m.createdAt || 0).getTime();
-          return ts > max ? ts : max;
-        }, 0);
-        summaryLastUpdated.textContent = latest
-          ? `Last updated ${new Date(latest).toLocaleString()}`
-          : `${total} active records`;
-      }
-    }
-
-    if (summaryCompleteness) {
-      if (total === 0) {
-        summaryCompleteness.textContent = "0%";
-      } else {
-        const scoreSum = members.reduce((sum, m) => {
-          const optionalFilled = [m.email, m.skills, m.notes].filter((v) => String(v || "").trim()).length;
-          return sum + (5 + optionalFilled) / 8;
-        }, 0);
-        summaryCompleteness.textContent = `${Math.round((scoreSum / total) * 100)}%`;
-      }
-    }
-
-    const roleCounts = new Map();
-    const localityCounts = new Map();
-    members.forEach((m) => {
-      const role = m.role || "Resident";
-      roleCounts.set(role, (roleCounts.get(role) || 0) + 1);
-      const loc = (m.locality || "Unspecified").trim();
-      localityCounts.set(loc, (localityCounts.get(loc) || 0) + 1);
+    form.querySelectorAll(".property-card").forEach((card) => {
+      const input = card.querySelector('input[name="propertyType"]');
+      card.classList.toggle("is-selected", Boolean(input && input.checked));
     });
 
-    const sortedRoles = Array.from(roleCounts.entries()).sort((a, b) => b[1] - a[1]);
-    const sortedLocalities = Array.from(localityCounts.entries()).sort((a, b) => b[1] - a[1]);
-
-    if (summaryTopRole && summaryTopRoleMeta) {
-      if (sortedRoles.length === 0) {
-        summaryTopRole.textContent = "—";
-        summaryTopRoleMeta.textContent = "Add members to see role distribution.";
-      } else {
-        summaryTopRole.textContent = sortedRoles[0][0];
-        summaryTopRoleMeta.textContent = `${sortedRoles[0][1]} of ${total} ${total === 1 ? "member" : "members"}`;
-      }
+    if (labels.buildingLabel) {
+      labels.buildingLabel.innerHTML = isHouse
+        ? 'Street / Area Name <span class="req">*</span>'
+        : 'Apartment / Complex Name <span class="req">*</span>';
     }
-
-    renderBarList(summaryRoleBars, sortedRoles, total);
-    renderBarList(summaryLocalityBars, sortedLocalities, total);
-
-    if (storageStatusText && window.ConnectaStore.getStorageInfo) {
-      const info = window.ConnectaStore.getStorageInfo();
-      storageStatusText.textContent = info.available
-        ? `Persistent localStorage active • ${info.recordCount} ${info.recordCount === 1 ? "record" : "records"} stored (${(info.bytesUsed / 1024).toFixed(2)} KB) with automatic recovery backup.`
-        : "Warning: Browser localStorage is unavailable. Export backups to avoid losing data.";
+    if (labels.buildingInput) {
+      labels.buildingInput.placeholder = isHouse
+        ? "e.g., Amman Nagar Street 2"
+        : "e.g., Lotus Residency, Block A";
     }
-  }
-
-  function bindWelcomeTip() {
-    if (!welcomeTip) return;
-    let dismissed = false;
-    try {
-      dismissed = window.localStorage.getItem(WELCOME_KEY) === "1";
-    } catch {
-      dismissed = false;
+    if (labels.unitLabel) {
+      labels.unitLabel.innerHTML = isHouse
+        ? 'House / Door Number <span class="req">*</span>'
+        : 'Flat / Floor Number <span class="req">*</span>';
     }
-    welcomeTip.hidden = dismissed;
-
-    if (btnDismissWelcome) {
-      btnDismissWelcome.addEventListener("click", () => {
-        welcomeTip.hidden = true;
-        try {
-          window.localStorage.setItem(WELCOME_KEY, "1");
-        } catch {
-          // ignore storage errors for UI preference
-        }
-        showToast("Tip hidden. You can always start from Quick Navigation below.", "info");
-      });
+    if (labels.unitInput) {
+      labels.unitInput.placeholder = isHouse
+        ? "e.g., Door No. 12/4"
+        : "e.g., Flat A-204, 2nd Floor";
+    }
+    if (labels.coordLabel) {
+      labels.coordLabel.textContent = isHouse
+        ? "Local Coordinator Name"
+        : "Apartment Owner Name";
+    }
+    if (labels.coordPhoneLabel) {
+      labels.coordPhoneLabel.textContent = isHouse
+        ? "Local Coordinator Phone"
+        : "Apartment Owner Phone";
     }
   }
 
-  function bindBackupControls() {
-    if (btnExportBackup && window.ConnectaStore) {
-      btnExportBackup.addEventListener("click", () => {
-        try {
-          const json = window.ConnectaStore.exportMembersJson();
-          const blob = new Blob([json], { type: "application/json" });
-          const url = URL.createObjectURL(blob);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = `connecta-backup-${new Date().toISOString().slice(0, 10)}.json`;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          URL.revokeObjectURL(url);
-          showToast("Backup exported successfully.", "success");
-        } catch (err) {
-          showToast(err.message || "Could not export backup.", "error");
-        }
-      });
-    }
-
-    if (importBackupInput && window.ConnectaStore) {
-      importBackupInput.addEventListener("change", () => {
-        const file = importBackupInput.files?.[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-          try {
-            const result = window.ConnectaStore.importMembersJson(String(reader.result || ""));
-            renderDirectory();
-            showToast(`Imported ${result.added} new ${result.added === 1 ? "record" : "records"} (${result.total} total).`, "success");
-          } catch (err) {
-            showToast(err.message || "Failed to import backup file.", "error");
-          } finally {
-            importBackupInput.value = "";
-          }
-        };
-        reader.onerror = () => {
-          showToast("Unable to read the selected backup file.", "error");
-          importBackupInput.value = "";
-        };
-        reader.readAsText(file);
-      });
-    }
-  }
-
-  function renderDashboard(allMembers = null) {
-    if (!window.ConnectaStore) return;
-    const members = allMembers ?? window.ConnectaStore.loadMembers();
-    const localities = new Set(
-      members.map((m) => (m.locality || "").trim().toLowerCase()).filter(Boolean)
-    );
-    const volunteers = members.filter((m) =>
-      ["Volunteer", "Community Lead", "Emergency Contact"].includes(m.role)
-    ).length;
-    const withEmail = members.filter((m) => Boolean((m.email || "").trim())).length;
-
-    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(members.length);
-    if (dashLocalitiesCount) dashLocalitiesCount.textContent = String(localities.size);
-    if (dashVolunteersCount) dashVolunteersCount.textContent = String(volunteers);
-    if (dashEmailCount) dashEmailCount.textContent = String(withEmail);
-
-    if (!dashRecentList) return;
-    if (members.length === 0) {
-      dashRecentList.innerHTML =
-        '<p class="placeholder-note">No members registered yet. Add your first member to see recent activity here.</p>';
-      return;
-    }
-
-    const recent = [...members]
-      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
-      .slice(0, 4);
-
-    dashRecentList.innerHTML = recent
-      .map(
-        (m) => `
-          <div class="recent-item">
-            <div class="recent-item-left">
-              <div class="avatar" style="width:36px;height:36px;font-size:0.84rem;" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
-              <div>
-                <div class="recent-item-name">${escapeHtml(m.fullName)}</div>
-                <div class="recent-item-meta">${escapeHtml(m.locality)} &bull; ${escapeHtml(m.phone)}</div>
-              </div>
-            </div>
-            <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
-          </div>
-        `
-      )
-      .join("");
-  }
-
-  function updateCounts(filteredCount = null, totalCount = null) {
-    if (!window.ConnectaStore) return;
-    const total = totalCount ?? window.ConnectaStore.loadMembers().length;
-    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(total);
-    if (directoryCountPill) {
-      if (filteredCount !== null && filteredCount !== total) {
-        directoryCountPill.textContent = `${filteredCount} of ${total} ${total === 1 ? "member" : "members"}`;
-      } else {
-        directoryCountPill.textContent = `${total} ${total === 1 ? "member" : "members"}`;
-      }
-    }
-  }
-
-  function getFilteredMembers(members) {
-    const query = (searchInput?.value || "").trim().toLowerCase();
-    const role = roleFilter?.value || "ALL";
-
-    return members.filter((m) => {
-      if (role !== "ALL" && (m.role || "Resident") !== role) return false;
-      if (!query) return true;
-      const haystack = [
-        m.fullName,
-        m.phone,
-        m.email,
-        m.address,
-        m.locality,
-        m.role,
-        m.skills,
-        m.notes
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(query);
+  function bindPropertyTypeToggle(form, labels) {
+    if (!form) return;
+    form.querySelectorAll('input[name="propertyType"]').forEach((radio) => {
+      radio.addEventListener("change", () => syncPropertyTypeLabels(form, labels));
     });
+    syncPropertyTypeLabels(form, labels);
   }
 
-  function sortMembers(members) {
-    const mode = sortSelect?.value || "newest";
-    const list = [...members];
-    if (mode === "name") {
-      list.sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""));
-    } else if (mode === "locality") {
-      list.sort(
-        (a, b) =>
-          (a.locality || "").localeCompare(b.locality || "") ||
-          (a.fullName || "").localeCompare(b.fullName || "")
-      );
-    } else {
-      list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-    }
-    return list;
-  }
-
-  function renderMemberCard(m) {
-    const updatedLabel = m.updatedAt
-      ? new Date(m.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })
-      : "";
-    return `
-      <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
-        <div class="member-card-head">
-          <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
-          <div>
-            <h3 class="member-name">${escapeHtml(m.fullName)}</h3>
-            <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
-          </div>
-        </div>
-        <dl class="member-details">
-          <div><dt>Phone</dt><dd>${escapeHtml(maskPhone(m.phone))}</dd></div>
-          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : ""}
-          <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
-          <div><dt>Locality</dt><dd>${escapeHtml(m.locality)}</dd></div>
-          ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
-          ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
-        </dl>
-        <div class="member-card-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
-          <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
-          ${updatedLabel ? `<span class="card-meta-time">Updated ${escapeHtml(updatedLabel)}</span>` : ""}
-        </div>
-      </article>
-    `;
-  }
-
-  function renderDirectory() {
-    if (!window.ConnectaStore || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
-    const allMembers = window.ConnectaStore.loadMembers();
-    const members = sortMembers(getFilteredMembers(allMembers));
-    updateCounts(members.length, allMembers.length);
-    renderDashboard(allMembers);
-    renderSummary(allMembers);
-
-    if (allMembers.length === 0) {
-      directoryEmpty.hidden = false;
-      if (directoryNoResults) directoryNoResults.hidden = true;
-      directoryCards.hidden = true;
-      directoryTableWrap.hidden = true;
-      directoryCards.innerHTML = "";
-      directoryTableBody.innerHTML = "";
-      return;
-    }
-
-    directoryEmpty.hidden = true;
-
-    if (members.length === 0) {
-      if (directoryNoResults) {
-        directoryNoResults.hidden = false;
-        const q = (searchInput?.value || "").trim();
-        if (noResultsMessage) {
-          noResultsMessage.textContent = q
-            ? `No community members matched "${q}". Try a different keyword or reset the filter.`
-            : "No community members match the selected role filter.";
-        }
-      }
-      directoryCards.hidden = true;
-      directoryTableWrap.hidden = true;
-      directoryCards.innerHTML = "";
-      directoryTableBody.innerHTML = "";
-      return;
-    }
-
-    if (directoryNoResults) directoryNoResults.hidden = true;
-    const showCards = directoryLayout === "cards";
-    directoryCards.hidden = !showCards;
-    directoryTableWrap.hidden = showCards;
-
-    const groupBy = groupBySelect?.value || "none";
-    if (showCards && groupBy !== "none") {
-      const groups = new Map();
-      members.forEach((m) => {
-        const key = groupBy === "role" ? m.role || "Resident" : m.locality || "Unspecified Locality";
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(m);
-      });
-      const sortedKeys = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b));
-      directoryCards.classList.remove("directory-grid");
-      directoryCards.innerHTML = sortedKeys
-        .map((key) => {
-          const items = groups.get(key);
-          return `
-            <div class="group-section">
-              <div class="group-header">
-                <h3>${escapeHtml(key)}</h3>
-                <span class="count-pill">${items.length} ${items.length === 1 ? "member" : "members"}</span>
-              </div>
-              <div class="directory-grid">
-                ${items.map(renderMemberCard).join("")}
-              </div>
-            </div>
-          `;
-        })
-        .join("");
-    } else {
-      directoryCards.classList.add("directory-grid");
-      directoryCards.innerHTML = members.map(renderMemberCard).join("");
-    }
-
-    directoryTableBody.innerHTML = members
-      .map(
-        (m) => `
-          <tr class="${m.id === lastAddedId ? "is-new" : ""}" data-id="${escapeHtml(m.id)}">
-            <td><strong>${escapeHtml(m.fullName)}</strong></td>
-            <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
-            <td>${escapeHtml(maskPhone(m.phone))}</td>
-            <td>${escapeHtml(m.email ? maskEmail(m.email) : "—")}</td>
-            <td>${escapeHtml(m.address)}, ${escapeHtml(m.locality)}</td>
-            <td>${escapeHtml(m.skills || "—")}</td>
-            <td>
-              <div class="row-actions">
-                <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
-                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
-              </div>
-            </td>
-          </tr>
-        `
-      )
-      .join("");
-  }
-
-  function bindSearch() {
-    const reset = () => {
-      if (searchInput) searchInput.value = "";
-      if (roleFilter) roleFilter.value = "ALL";
-      if (groupBySelect) groupBySelect.value = "none";
-      if (sortSelect) sortSelect.value = "newest";
-      renderDirectory();
-      if (searchInput) searchInput.focus();
-    };
-
-    if (searchInput) searchInput.addEventListener("input", renderDirectory);
-    if (roleFilter) roleFilter.addEventListener("change", renderDirectory);
-    if (groupBySelect) groupBySelect.addEventListener("change", renderDirectory);
-    if (sortSelect) sortSelect.addEventListener("change", renderDirectory);
-    if (btnClearSearch) btnClearSearch.addEventListener("click", reset);
-    if (btnResetFilters) btnResetFilters.addEventListener("click", reset);
-  }
-
-  function bindDirectoryToggle() {
-    if (btnViewCards || btnViewTable) {
-      [btnViewCards, btnViewTable].forEach((btn) => {
-        if (!btn) return;
-        btn.addEventListener("click", () => {
-          directoryLayout = btn.dataset.layout === "table" ? "table" : "cards";
-          if (btnViewCards) btnViewCards.classList.toggle("is-active", directoryLayout === "cards");
-          if (btnViewTable) btnViewTable.classList.toggle("is-active", directoryLayout === "table");
-          renderDirectory();
-        });
-      });
-    }
-
-    if (btnTogglePrivacy) {
-      btnTogglePrivacy.addEventListener("click", () => {
-        maskContacts = !maskContacts;
-        btnTogglePrivacy.setAttribute("aria-pressed", String(maskContacts));
-        btnTogglePrivacy.textContent = maskContacts ? "Show Contacts" : "Mask Contacts";
-        renderDirectory();
-        showToast(
-          maskContacts
-            ? "Privacy mode on: phone numbers and emails are masked."
-            : "Privacy mode off: contact details are visible.",
-          "info"
-        );
-      });
-    }
-  }
-
-  const ALLOWED_ROLES = new Set([
-    "Resident",
-    "Volunteer",
-    "Community Lead",
-    "Emergency Contact",
-    "Local Business",
-    "Senior Citizen"
-  ]);
-
+  /* ---------------- Validation Helpers ---------------- */
   function validateMemberInput(values) {
     const errors = {};
     const fullName = String(values.fullName || "").trim();
@@ -575,7 +405,9 @@
     const email = String(values.email || "").trim();
     const role = String(values.role || "Resident").trim();
     const address = String(values.address || "").trim();
-    const locality = String(values.locality || "").trim();
+    const locality = String(values.locality || Store.DEFAULT_COMMUNITY).trim();
+    const coordPhoneRaw = String(values.coordinatorPhone || "").trim();
+    const coordPhoneDigits = coordPhoneRaw.replace(/\D/g, "");
     const skills = String(values.skills || "").trim();
     const notes = String(values.notes || "").trim();
 
@@ -606,15 +438,17 @@
     }
 
     if (address.length < 4) {
-      errors.address = "Enter a complete street address or house number (at least 4 characters).";
+      errors.address = "Enter a complete street address or landmark (at least 4 characters).";
     } else if (address.length > 160) {
       errors.address = "Address must be 160 characters or fewer.";
     }
 
     if (locality.length < 2) {
-      errors.locality = "Locality or ward name is required (at least 2 characters).";
-    } else if (locality.length > 80) {
-      errors.locality = "Locality must be 80 characters or fewer.";
+      errors.locality = "Community name is required.";
+    }
+
+    if (coordPhoneRaw && (coordPhoneDigits.length < 7 || coordPhoneDigits.length > 15)) {
+      errors.coordinatorPhone = "Enter a valid phone number (7 to 15 digits).";
     }
 
     if (skills.length > 140) {
@@ -629,6 +463,7 @@
   }
 
   function clearFormErrors(form) {
+    if (!form) return;
     form.querySelectorAll(".field-error").forEach((el) => {
       el.textContent = "";
     });
@@ -656,9 +491,10 @@
   function bindLiveValidation(form, prefix = "err-") {
     if (!form) return;
     form.querySelectorAll("input, select, textarea").forEach((field) => {
+      if (field.readOnly || field.type === "radio") return;
       const handler = () => {
         const name = field.name;
-        if (!name) return;
+        if (!name || name === "password" || name === "confirmPassword") return;
         const formData = new FormData(form);
         const values = Object.fromEntries(formData.entries());
         const errors = validateMemberInput(values);
@@ -680,244 +516,957 @@
     });
   }
 
-  function openEditModal(memberId) {
-    if (!editModal || !editForm || !window.ConnectaStore) return;
-    const member = window.ConnectaStore.getMemberById(memberId);
-    if (!member) {
-      showToast("Member record could not be found.", "error");
+  /* ---------------- Auth View Logic (Step 1–4) ---------------- */
+  function switchAuthTab(mode) {
+    const isRegister = mode === "register";
+    if (tabAuthLogin) {
+      tabAuthLogin.classList.toggle("is-active", !isRegister);
+      tabAuthLogin.setAttribute("aria-selected", String(!isRegister));
+    }
+    if (tabAuthRegister) {
+      tabAuthRegister.classList.toggle("is-active", isRegister);
+      tabAuthRegister.setAttribute("aria-selected", String(isRegister));
+    }
+    if (panelAuthLogin) panelAuthLogin.hidden = isRegister;
+    if (panelAuthRegister) panelAuthRegister.hidden = !isRegister;
+  }
+
+  function bindAuth() {
+    if (tabAuthLogin) tabAuthLogin.addEventListener("click", () => switchAuthTab("login"));
+    if (tabAuthRegister) tabAuthRegister.addEventListener("click", () => switchAuthTab("register"));
+    if (btnGoToRegister) btnGoToRegister.addEventListener("click", () => switchAuthTab("register"));
+    if (btnGoToLogin) btnGoToLogin.addEventListener("click", () => switchAuthTab("login"));
+
+    bindPropertyTypeToggle(authRegisterForm, {
+      buildingLabel: authBuildingLabel,
+      buildingInput: authBuildingName,
+      unitLabel: authUnitLabel,
+      unitInput: authUnitNumber,
+      coordLabel: authCoordinatorLabel,
+      coordPhoneLabel: authCoordinatorPhoneLabel
+    });
+
+    if (loginForm && Store) {
+      loginForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(loginForm);
+        const fd = new FormData(loginForm);
+        const phone = String(fd.get("phone") || "").trim();
+        const password = String(fd.get("password") || "");
+        const errors = {};
+        if (phone.replace(/\D/g, "").length < 7) {
+          errors.phone = "Enter your registered phone number.";
+        }
+        if (!password) {
+          errors.password = "Enter your password or PIN.";
+        }
+        if (Object.keys(errors).length > 0) {
+          const bad = showFormErrors(loginForm, errors, "login-err-");
+          if (bad) bad.focus();
+          return;
+        }
+        try {
+          const user = Store.loginResident(phone, password);
+          loginForm.reset();
+          syncAuthChrome();
+          refreshAll();
+          prefillComplaintFormFromUser();
+          setActiveView("dashboard", { scrollTop: true });
+          window.history.replaceState(null, "", "#dashboard");
+          showToast(`Welcome back, ${user.fullName}!`, "success");
+        } catch (err) {
+          showFormErrors(loginForm, { phone: err.message || "Login failed." }, "login-err-");
+          showToast(err.message || "Login failed.", "error");
+        }
+      });
+    }
+
+    if (authRegisterForm && Store) {
+      authRegisterForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(authRegisterForm);
+        const fd = new FormData(authRegisterForm);
+        const values = {
+          propertyType: String(fd.get("propertyType") || "apartment"),
+          fullName: String(fd.get("fullName") || ""),
+          phone: String(fd.get("phone") || ""),
+          email: String(fd.get("email") || ""),
+          role: String(fd.get("role") || "Resident"),
+          buildingName: String(fd.get("buildingName") || ""),
+          unitNumber: String(fd.get("unitNumber") || ""),
+          address: String(fd.get("address") || ""),
+          locality: Store.DEFAULT_COMMUNITY,
+          coordinatorName: String(fd.get("coordinatorName") || ""),
+          coordinatorPhone: String(fd.get("coordinatorPhone") || ""),
+          password: String(fd.get("password") || ""),
+          confirmPassword: String(fd.get("confirmPassword") || "")
+        };
+
+        const errors = validateMemberInput(values);
+        if (values.buildingName.trim().length < 2) {
+          errors.buildingName = values.propertyType === "house"
+            ? "Please enter your street or area name."
+            : "Please enter your apartment or complex name.";
+        }
+        if (values.unitNumber.trim().length < 1) {
+          errors.unitNumber = values.propertyType === "house"
+            ? "Please enter your house or door number."
+            : "Please enter your flat or floor number.";
+        }
+        if (values.password.length < 4) {
+          errors.password = "Create a password or PIN with at least 4 characters.";
+        }
+        if (values.confirmPassword !== values.password) {
+          errors.confirmPassword = "Passwords do not match.";
+        }
+
+        if (Object.keys(errors).length > 0) {
+          const bad = showFormErrors(authRegisterForm, errors, "auth-err-");
+          if (bad) bad.focus();
+          showToast("Please complete the highlighted fields to register.", "error");
+          return;
+        }
+
+        try {
+          const user = Store.registerResidentAccount(values);
+          authRegisterForm.reset();
+          syncPropertyTypeLabels(authRegisterForm, {
+            buildingLabel: authBuildingLabel,
+            buildingInput: authBuildingName,
+            unitLabel: authUnitLabel,
+            unitInput: authUnitNumber,
+            coordLabel: authCoordinatorLabel,
+            coordPhoneLabel: authCoordinatorPhoneLabel
+          });
+          syncAuthChrome();
+          refreshAll();
+          prefillComplaintFormFromUser();
+          setActiveView("dashboard", { scrollTop: true });
+          window.history.replaceState(null, "", "#dashboard");
+          showToast(`Welcome to Senjerimalai, ${user.fullName}!`, "success");
+        } catch (err) {
+          showFormErrors(authRegisterForm, { phone: err.message || "Could not register." }, "auth-err-");
+          showToast(err.message || "Could not register resident.", "error");
+        }
+      });
+    }
+
+    if (btnLogout && Store) {
+      btnLogout.addEventListener("click", () => {
+        Store.logoutResident();
+        syncAuthChrome();
+        switchAuthTab("login");
+        setActiveView("auth", { scrollTop: true });
+        window.history.replaceState(null, "", "#auth");
+        showToast("You have logged out of Connecta.", "info");
+      });
+    }
+  }
+
+  /* ---------------- Dashboard & Summary ---------------- */
+  function renderBarList(container, entries, total) {
+    if (!container) return;
+    if (entries.length === 0 || total === 0) {
+      container.innerHTML = '<p class="placeholder-note">No records yet.</p>';
+      return;
+    }
+    container.innerHTML = entries
+      .map(([label, count]) => {
+        const pct = Math.round((count / total) * 100);
+        return `
+          <div class="bar-row">
+            <div class="bar-meta">
+              <span>${escapeHtml(label)}</span>
+              <span>${count} (${pct}%)</span>
+            </div>
+            <div class="bar-track" aria-hidden="true">
+              <div class="bar-fill" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  function renderDashboard(allMembers = null, allComplaints = null) {
+    if (!Store) return;
+    const members = allMembers ?? Store.loadMembers();
+    const complaints = allComplaints ?? Store.loadComplaints();
+
+    const aptCount = members.filter((m) => m.propertyType !== "house").length;
+    const houseCount = members.filter((m) => m.propertyType === "house").length;
+    const volunteers = members.filter((m) =>
+      ["Volunteer", "Community Lead", "Apartment Owner", "Local Coordinator", "Emergency Contact"].includes(m.role)
+    ).length;
+    const withEmail = members.filter((m) => Boolean((m.email || "").trim())).length;
+
+    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(members.length);
+    if (dashApartmentsCount) dashApartmentsCount.textContent = String(aptCount);
+    if (dashHousesCount) dashHousesCount.textContent = String(houseCount);
+    if (dashVolunteersCount) dashVolunteersCount.textContent = String(volunteers);
+    if (dashLocalitiesCount) dashLocalitiesCount.textContent = "1";
+    if (dashEmailCount) dashEmailCount.textContent = String(withEmail);
+
+    if (dashRecentList) {
+      if (members.length === 0) {
+        dashRecentList.innerHTML = '<p class="placeholder-note">No members registered yet.</p>';
+      } else {
+        const recent = [...members]
+          .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
+          .slice(0, 4);
+        dashRecentList.innerHTML = recent
+          .map(
+            (m) => `
+              <div class="recent-item">
+                <div class="recent-item-left">
+                  <div class="avatar" style="width:36px;height:36px;font-size:0.84rem;" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
+                  <div>
+                    <div class="recent-item-name">${escapeHtml(m.fullName)}</div>
+                    <div class="recent-item-meta">${escapeHtml(propertyLabel(m.propertyType))}${m.unitNumber ? ` • ${escapeHtml(m.unitNumber)}` : ""}</div>
+                  </div>
+                </div>
+                <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+              </div>
+            `
+          )
+          .join("");
+      }
+    }
+
+    if (dashRecentComplaints) {
+      if (complaints.length === 0) {
+        dashRecentComplaints.innerHTML = '<p class="placeholder-note">No complaints reported yet.</p>';
+      } else {
+        dashRecentComplaints.innerHTML = complaints
+          .slice(0, 4)
+          .map(
+            (c) => `
+              <div class="recent-item">
+                <div>
+                  <div class="recent-item-name">${escapeHtml(c.ticketId)} &bull; ${escapeHtml(c.title)}</div>
+                  <div class="recent-item-meta">${escapeHtml(c.category)} &bull; ${escapeHtml(propertyLabel(c.propertyType))}</div>
+                </div>
+                <span class="status-badge ${statusClass(c.status)}">${escapeHtml(c.status)}</span>
+              </div>
+            `
+          )
+          .join("");
+      }
+    }
+  }
+
+  function renderSummary(allMembers = null, allComplaints = null) {
+    if (!Store) return;
+    const members = allMembers ?? Store.loadMembers();
+    const complaints = allComplaints ?? Store.loadComplaints();
+    const total = members.length;
+
+    if (summaryStatus) {
+      summaryStatus.textContent = total === 0 ? "Empty" : total < 5 ? "Growing" : "Active";
+    }
+    if (summaryLastUpdated) {
+      if (total === 0) {
+        summaryLastUpdated.textContent = "No records saved yet.";
+      } else {
+        const latest = members.reduce((max, m) => Math.max(max, new Date(m.updatedAt || m.createdAt || 0).getTime()), 0);
+        summaryLastUpdated.textContent = latest ? `Last updated ${new Date(latest).toLocaleString()}` : `${total} active records`;
+      }
+    }
+    if (summaryCompleteness) {
+      if (total === 0) {
+        summaryCompleteness.textContent = "0%";
+      } else {
+        const scoreSum = members.reduce((sum, m) => {
+          const filled = [m.email, m.buildingName, m.unitNumber, m.coordinatorName, m.skills].filter((v) => String(v || "").trim()).length;
+          return sum + (3 + filled) / 8;
+        }, 0);
+        summaryCompleteness.textContent = `${Math.round((scoreSum / total) * 100)}%`;
+      }
+    }
+
+    const resolvedCount = complaints.filter((c) => c.status === "Resolved").length;
+    if (summaryResolutionRate && summaryResolutionMeta) {
+      if (complaints.length === 0) {
+        summaryResolutionRate.textContent = "0%";
+        summaryResolutionMeta.textContent = "No complaints submitted yet.";
+      } else {
+        summaryResolutionRate.textContent = `${Math.round((resolvedCount / complaints.length) * 100)}%`;
+        summaryResolutionMeta.textContent = `${resolvedCount} of ${complaints.length} complaints resolved`;
+      }
+    }
+
+    const aptCount = members.filter((m) => m.propertyType !== "house").length;
+    const houseCount = members.filter((m) => m.propertyType === "house").length;
+    renderBarList(
+      summaryPropertyBars,
+      [
+        ["Apartments", aptCount],
+        ["Individual Houses", houseCount]
+      ],
+      total
+    );
+
+    const roleCounts = new Map();
+    const bldgCounts = new Map();
+    members.forEach((m) => {
+      const role = m.role || "Resident";
+      roleCounts.set(role, (roleCounts.get(role) || 0) + 1);
+      const bldg = (m.buildingName || "Unspecified Building/Street").trim();
+      bldgCounts.set(bldg, (bldgCounts.get(bldg) || 0) + 1);
+    });
+    const sortedRoles = Array.from(roleCounts.entries()).sort((a, b) => b[1] - a[1]);
+    const sortedBuildings = Array.from(bldgCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+    if (summaryTopRole && summaryTopRoleMeta) {
+      if (sortedRoles.length === 0) {
+        summaryTopRole.textContent = "—";
+        summaryTopRoleMeta.textContent = "Add members to see role distribution.";
+      } else {
+        summaryTopRole.textContent = sortedRoles[0][0];
+        summaryTopRoleMeta.textContent = `${sortedRoles[0][1]} of ${total} ${total === 1 ? "member" : "members"}`;
+      }
+    }
+    renderBarList(summaryRoleBars, sortedRoles, total);
+    renderBarList(summaryLocalityBars, sortedBuildings, total);
+
+    const catCounts = new Map();
+    complaints.forEach((c) => {
+      catCounts.set(c.category, (catCounts.get(c.category) || 0) + 1);
+    });
+    renderBarList(
+      summaryComplaintBars,
+      Array.from(catCounts.entries()).sort((a, b) => b[1] - a[1]),
+      complaints.length
+    );
+
+    if (storageStatusText && Store.getStorageInfo) {
+      const info = Store.getStorageInfo();
+      storageStatusText.textContent = info.available
+        ? `Persistent localStorage active • ${info.recordCount} residents, ${info.complaintCount} complaints (${(info.bytesUsed / 1024).toFixed(2)} KB) with recovery backup.`
+        : "Warning: Browser localStorage is unavailable. Export backups to avoid losing data.";
+    }
+  }
+
+  /* ---------------- Community Directory ---------------- */
+  function updateCounts(filteredCount = null, totalCount = null) {
+    if (!Store) return;
+    const total = totalCount ?? Store.loadMembers().length;
+    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(total);
+    if (directoryCountPill) {
+      directoryCountPill.textContent =
+        filteredCount !== null && filteredCount !== total
+          ? `${filteredCount} of ${total} ${total === 1 ? "member" : "members"}`
+          : `${total} ${total === 1 ? "member" : "members"}`;
+    }
+  }
+
+  function getFilteredMembers(members) {
+    const query = (searchInput?.value || "").trim().toLowerCase();
+    const role = roleFilter?.value || "ALL";
+
+    return members.filter((m) => {
+      if (propertyFilter !== "ALL" && (m.propertyType || "apartment") !== propertyFilter) return false;
+      if (role !== "ALL" && (m.role || "Resident") !== role) return false;
+      if (!query) return true;
+      const haystack = [
+        m.fullName,
+        m.phone,
+        m.email,
+        m.buildingName,
+        m.unitNumber,
+        m.address,
+        m.locality,
+        m.coordinatorName,
+        m.role,
+        m.skills,
+        m.notes
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
+  }
+
+  function sortMembers(members) {
+    const mode = sortSelect?.value || "newest";
+    const list = [...members];
+    if (mode === "name") {
+      list.sort((a, b) => (a.fullName || "").localeCompare(b.fullName || ""));
+    } else if (mode === "unit") {
+      list.sort(
+        (a, b) =>
+          (a.buildingName || "").localeCompare(b.buildingName || "") ||
+          (a.unitNumber || "").localeCompare(b.unitNumber || "")
+      );
+    } else {
+      list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
+    return list;
+  }
+
+  function renderMemberCard(m) {
+    const updatedLabel = formatDateShort(m.updatedAt);
+    const callHref = sanitizeTelHref(m.phone);
+    const coordHref = sanitizeTelHref(m.coordinatorPhone);
+    const unitTitle = m.propertyType === "house" ? "House / Door" : "Flat / Floor";
+    const buildingTitle = m.propertyType === "house" ? "Street / Area" : "Apartment";
+    const coordTitle = m.propertyType === "house" ? "Coordinator" : "Apt Owner";
+
+    return `
+      <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
+        <div class="member-card-head">
+          <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
+          <div>
+            <h3 class="member-name">${escapeHtml(m.fullName)}</h3>
+            <span class="type-badge${m.propertyType === "house" ? " is-house" : ""}">${escapeHtml(propertyLabel(m.propertyType))}</span>
+            <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+          </div>
+        </div>
+        <dl class="member-details">
+          <div><dt>Phone</dt><dd>${escapeHtml(maskPhone(m.phone))}</dd></div>
+          ${m.buildingName ? `<div><dt>${buildingTitle}</dt><dd>${escapeHtml(m.buildingName)}</dd></div>` : ""}
+          ${m.unitNumber ? `<div><dt>${unitTitle}</dt><dd>${escapeHtml(m.unitNumber)}</dd></div>` : ""}
+          ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(maskEmail(m.email))}</dd></div>` : ""}
+          <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
+          ${m.coordinatorName ? `<div><dt>${coordTitle}</dt><dd>${escapeHtml(m.coordinatorName)}${m.coordinatorPhone ? ` (${escapeHtml(maskPhone(m.coordinatorPhone))})` : ""}</dd></div>` : ""}
+          ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
+          ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
+        </dl>
+        <div class="member-card-actions">
+          ${callHref ? `<a href="${escapeHtml(callHref)}" class="btn btn-call btn-sm">Call</a>` : ""}
+          ${coordHref ? `<a href="${escapeHtml(coordHref)}" class="btn btn-secondary btn-sm">Call ${coordTitle}</a>` : ""}
+          <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+          <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
+          ${updatedLabel ? `<span class="card-meta-time">Updated ${escapeHtml(updatedLabel)}</span>` : ""}
+        </div>
+      </article>
+    `;
+  }
+
+  function renderDirectory() {
+    if (!Store || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
+    const allMembers = Store.loadMembers();
+    const aptCount = allMembers.filter((m) => m.propertyType !== "house").length;
+    const houseCount = allMembers.filter((m) => m.propertyType === "house").length;
+    if (segCountAll) segCountAll.textContent = String(allMembers.length);
+    if (segCountApartment) segCountApartment.textContent = String(aptCount);
+    if (segCountHouse) segCountHouse.textContent = String(houseCount);
+
+    const members = sortMembers(getFilteredMembers(allMembers));
+    updateCounts(members.length, allMembers.length);
+
+    if (allMembers.length === 0) {
+      directoryEmpty.hidden = false;
+      if (directoryNoResults) directoryNoResults.hidden = true;
+      directoryCards.hidden = true;
+      directoryTableWrap.hidden = true;
+      directoryCards.innerHTML = "";
+      directoryTableBody.innerHTML = "";
       return;
     }
 
-    clearFormErrors(editForm);
-    editForm.querySelector("#editId").value = member.id;
-    editForm.querySelector("#editFullName").value = member.fullName || "";
-    editForm.querySelector("#editPhone").value = member.phone || "";
-    editForm.querySelector("#editEmail").value = member.email || "";
-    editForm.querySelector("#editRole").value = member.role || "Resident";
-    editForm.querySelector("#editAddress").value = member.address || "";
-    editForm.querySelector("#editLocality").value = member.locality || "";
-    editForm.querySelector("#editSkills").value = member.skills || "";
-    editForm.querySelector("#editNotes").value = member.notes || "";
-
-    editModal.hidden = false;
-    editForm.querySelector("#editFullName").focus();
-  }
-
-  function closeEditModal() {
-    if (!editModal) return;
-    editModal.hidden = true;
-  }
-
-  function openDeleteModal(memberId) {
-    if (!deleteModal || !window.ConnectaStore) return;
-    const member = window.ConnectaStore.getMemberById(memberId);
-    if (!member) {
-      showToast("Member record could not be found.", "error");
+    directoryEmpty.hidden = true;
+    if (members.length === 0) {
+      if (directoryNoResults) {
+        directoryNoResults.hidden = false;
+        const q = (searchInput?.value || "").trim();
+        if (noResultsMessage) {
+          noResultsMessage.textContent = q
+            ? `No Senjerimalai members matched "${q}". Try a different keyword or reset filters.`
+            : "No members match the selected property type or role filter.";
+        }
+      }
+      directoryCards.hidden = true;
+      directoryTableWrap.hidden = true;
+      directoryCards.innerHTML = "";
+      directoryTableBody.innerHTML = "";
       return;
     }
 
-    pendingDeleteId = member.id;
-    if (deleteMemberName) deleteMemberName.textContent = member.fullName;
+    if (directoryNoResults) directoryNoResults.hidden = true;
+    const showCards = directoryLayout === "cards";
+    directoryCards.hidden = !showCards;
+    directoryTableWrap.hidden = showCards;
+
+    const groupBy = groupBySelect?.value || "none";
+    if (showCards && groupBy !== "none") {
+      const groups = new Map();
+      members.forEach((m) => {
+        let key;
+        if (groupBy === "role") key = m.role || "Resident";
+        else if (groupBy === "propertyType") key = propertyLabel(m.propertyType);
+        else key = m.buildingName || "Senjerimalai – General";
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(m);
+      });
+      const sortedKeys = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b));
+      directoryCards.classList.remove("directory-grid");
+      directoryCards.innerHTML = sortedKeys
+        .map((key) => {
+          const items = groups.get(key);
+          return `
+            <div class="group-section">
+              <div class="group-header">
+                <h3>${escapeHtml(key)}</h3>
+                <span class="count-pill">${items.length} ${items.length === 1 ? "member" : "members"}</span>
+              </div>
+              <div class="directory-grid">${items.map(renderMemberCard).join("")}</div>
+            </div>
+          `;
+        })
+        .join("");
+    } else {
+      directoryCards.classList.add("directory-grid");
+      directoryCards.innerHTML = members.map(renderMemberCard).join("");
+    }
+
+    directoryTableBody.innerHTML = members
+      .map((m) => {
+        const callHref = sanitizeTelHref(m.phone);
+        return `
+          <tr class="${m.id === lastAddedId ? "is-new" : ""}" data-id="${escapeHtml(m.id)}">
+            <td><strong>${escapeHtml(m.fullName)}</strong></td>
+            <td>
+              <span class="type-badge${m.propertyType === "house" ? " is-house" : ""}">${escapeHtml(propertyLabel(m.propertyType))}</span>
+              <div>${escapeHtml([m.buildingName, m.unitNumber].filter(Boolean).join(" • ") || "—")}</div>
+            </td>
+            <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
+            <td>${escapeHtml(maskPhone(m.phone))}</td>
+            <td>${escapeHtml(m.coordinatorName ? `${m.coordinatorName}${m.coordinatorPhone ? ` (${maskPhone(m.coordinatorPhone)})` : ""}` : "—")}</td>
+            <td>${escapeHtml(m.address)}</td>
+            <td>
+              <div class="row-actions">
+                ${callHref ? `<a href="${escapeHtml(callHref)}" class="btn btn-call btn-sm">Call</a>` : ""}
+                <button type="button" class="btn btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(m.id)}">Edit</button>
+                <button type="button" class="btn btn-danger-outline btn-sm" data-action="delete" data-id="${escapeHtml(m.id)}">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+  }
+
+  /* ---------------- Complaints & Tracking (Steps 6, 7, 8, 10) ---------------- */
+  function prefillComplaintFormFromUser() {
+    if (!complaintForm || !Store) return;
+    const user = Store.getCurrentResident();
+    if (!user) return;
+    const set = (id, val) => {
+      const el = document.getElementById(id);
+      if (el && val) el.value = val;
+    };
+    set("cmpPropertyType", user.propertyType || "apartment");
+    set("cmpUnitNumber", user.unitNumber || "");
+    set("cmpAddress", [user.buildingName, user.address].filter(Boolean).join(", "));
+    set("cmpCoordinatorName", user.coordinatorName || "");
+    set("cmpCoordinatorPhone", user.coordinatorPhone || "");
+  }
+
+  function renderComplaints() {
+    if (!Store || !complaintsList || !complaintsEmpty) return;
+    const all = Store.loadComplaints();
+    const aptCount = all.filter((c) => c.propertyType !== "house").length;
+    const houseCount = all.filter((c) => c.propertyType === "house").length;
+    if (cmpCountAll) cmpCountAll.textContent = String(all.length);
+    if (cmpCountApartment) cmpCountApartment.textContent = String(aptCount);
+    if (cmpCountHouse) cmpCountHouse.textContent = String(houseCount);
+
+    const q = (cmpSearchInput?.value || "").trim().toLowerCase();
+    const cat = cmpCategoryFilter?.value || "ALL";
+    const statusMode = cmpStatusFilter?.value || "OPEN";
+
+    const filtered = all.filter((c) => {
+      if (complaintPropFilter !== "ALL" && c.propertyType !== complaintPropFilter) return false;
+      if (cat !== "ALL" && c.category !== cat) return false;
+      if (statusMode === "OPEN" && c.status === "Resolved") return false;
+      if (statusMode !== "ALL" && statusMode !== "OPEN" && c.status !== statusMode) return false;
+      if (!q) return true;
+      return [c.ticketId, c.title, c.description, c.category, c.unitNumber, c.address, c.assignedProviderName, c.coordinatorName, c.residentName]
+        .join(" ")
+        .toLowerCase()
+        .includes(q);
+    });
+
+    if (complaintsCountPill) {
+      complaintsCountPill.textContent = `${filtered.length} ${filtered.length === 1 ? "issue" : "issues"}`;
+    }
+
+    if (filtered.length === 0) {
+      complaintsEmpty.hidden = false;
+      complaintsList.hidden = true;
+      complaintsList.innerHTML = "";
+      return;
+    }
+
+    complaintsEmpty.hidden = true;
+    complaintsList.hidden = false;
+
+    const statuses = Store.COMPLAINT_STATUSES;
+    complaintsList.innerHTML = filtered
+      .map((c) => {
+        const curIdx = Math.max(0, statuses.indexOf(c.status));
+        const coordHref = sanitizeTelHref(c.coordinatorPhone);
+        const provHref = sanitizeTelHref(c.assignedProviderPhone);
+        const stepsHtml = statuses
+          .map((st, idx) => {
+            const cls = idx < curIdx || c.status === "Resolved" ? "is-done" : idx === curIdx ? "is-current" : "";
+            const marker = idx < curIdx || c.status === "Resolved" ? "✓" : String(idx + 1);
+            const shortLabel = st.replace("Provider Contacted", "Provider").replace("Owner Notified", "Notified");
+            return `
+              <div class="step-item ${cls}">
+                <span class="step-dot">${marker}</span>
+                <span>${escapeHtml(shortLabel)}</span>
+              </div>
+            `;
+          })
+          .join("");
+
+        const historyHtml = (c.history || [])
+          .map(
+            (h) => `<li><strong>${escapeHtml(h.status)}</strong> (${escapeHtml(formatDateTime(h.at))}) — ${escapeHtml(h.note)}</li>`
+          )
+          .join("");
+
+        return `
+          <article class="card complaint-card${c.status === "Resolved" ? " is-resolved" : ""}${c.priority === "Urgent" ? " is-urgent" : ""}" data-id="${escapeHtml(c.id)}">
+            <div class="complaint-head">
+              <div>
+                <div class="complaint-badges">
+                  <span class="ticket-code">${escapeHtml(c.ticketId)}</span>
+                  <span class="type-badge${c.propertyType === "house" ? " is-house" : ""}">${escapeHtml(propertyLabel(c.propertyType))}</span>
+                  <span class="role-badge">${escapeHtml(c.category)}</span>
+                  <span class="priority-badge priority-${escapeHtml(c.priority)}">${escapeHtml(c.priority)}</span>
+                </div>
+                <h3 class="complaint-title">${escapeHtml(c.title)}</h3>
+              </div>
+              <span class="status-badge ${statusClass(c.status)}">${escapeHtml(c.status)}</span>
+            </div>
+
+            <p class="complaint-desc">${escapeHtml(c.description)}</p>
+
+            <div class="stepper" aria-label="Complaint progress">${stepsHtml}</div>
+
+            <div class="complaint-meta-grid">
+              <div><strong>Location</strong>${escapeHtml(c.unitNumber ? `${c.unitNumber} • ` : "")}${escapeHtml(c.address)}</div>
+              <div><strong>Reported By</strong>${escapeHtml(c.residentName)} &bull; ${escapeHtml(formatDateTime(c.createdAt))}</div>
+              <div><strong>Owner / Coordinator</strong>${escapeHtml(c.coordinatorName)}${c.coordinatorPhone ? ` (${escapeHtml(maskPhone(c.coordinatorPhone))})` : ""}</div>
+              <div><strong>Service Provider</strong>${escapeHtml(c.assignedProviderName ? `${c.assignedProviderName} (${maskPhone(c.assignedProviderPhone)})` : "Not assigned yet")}</div>
+            </div>
+
+            ${c.resolutionNote ? `<p class="complaint-desc"><strong>Resolution:</strong> ${escapeHtml(c.resolutionNote)}</p>` : ""}
+
+            <div class="member-card-actions">
+              <button type="button" class="btn btn-primary btn-sm" data-cmp-action="manage" data-id="${escapeHtml(c.id)}">Assign Provider / Update</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-cmp-action="notify" data-id="${escapeHtml(c.id)}">Notify Owner</button>
+              ${coordHref ? `<a href="${escapeHtml(coordHref)}" class="btn btn-call btn-sm">Call Owner</a>` : ""}
+              ${provHref ? `<a href="${escapeHtml(provHref)}" class="btn btn-call btn-sm">Call Provider</a>` : ""}
+              <button type="button" class="btn btn-danger-outline btn-sm" data-cmp-action="delete" data-id="${escapeHtml(c.id)}">Delete</button>
+            </div>
+
+            <details class="timeline-box">
+              <summary>Tracking Timeline (${(c.history || []).length} updates)</summary>
+              <ul class="timeline-list">${historyHtml}</ul>
+            </details>
+          </article>
+        `;
+      })
+      .join("");
+  }
+
+  function setComplaintFormOpen(open) {
+    if (!complaintFormCard) return;
+    complaintFormCard.hidden = !open;
+    if (open) {
+      prefillComplaintFormFromUser();
+      const titleInput = document.getElementById("cmpTitle");
+      if (titleInput) titleInput.focus();
+    }
+  }
+
+  function openComplaintUpdateModal(id) {
+    if (!Store || !complaintUpdateModal || !complaintUpdateForm) return;
+    const c = Store.getComplaintById(id);
+    if (!c) return;
+
+    complaintUpdateForm.querySelector("#cmpUpdateId").value = c.id;
+    if (cmpUpdateSubtitle) {
+      cmpUpdateSubtitle.textContent = `${c.ticketId} • ${c.title} (${c.category})`;
+    }
+    if (cmpAssignProvider) {
+      const providers = Store.loadProviders();
+      const matched = providers.filter((p) => p.category === c.category);
+      const others = providers.filter((p) => p.category !== c.category);
+      const makeOpt = (p) =>
+        `<option value="${escapeHtml(p.id)}"${p.id === c.assignedProviderId ? " selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.category)} • ${escapeHtml(p.phone)})</option>`;
+      cmpAssignProvider.innerHTML =
+        '<option value="">— Keep / Select a service provider —</option>' +
+        (matched.length ? `<optgroup label="Recommended for ${escapeHtml(c.category)}">${matched.map(makeOpt).join("")}</optgroup>` : "") +
+        (others.length ? `<optgroup label="Other Local Providers">${others.map(makeOpt).join("")}</optgroup>` : "");
+    }
+    if (cmpUpdateStatus) cmpUpdateStatus.value = c.status;
+    if (cmpUpdateNote) cmpUpdateNote.value = "";
+    complaintUpdateModal.hidden = false;
+  }
+
+  /* ---------------- Contacts, Service Providers & Emergency 112 ---------------- */
+  function renderEmergencyGrid() {
+    if (!Store || !emergencyGrid) return;
+    emergencyGrid.innerHTML = Store.EMERGENCY_NUMBERS.map(
+      (e) => `
+        <a href="tel:${escapeHtml(e.phone)}" class="emergency-card${e.primary ? " is-primary" : ""}">
+          <span class="emergency-card-num">${escapeHtml(e.phone)}</span>
+          <strong>${escapeHtml(e.name)}</strong>
+          <span class="emergency-card-desc">${escapeHtml(e.desc)}</span>
+        </a>
+      `
+    ).join("");
+  }
+
+  function renderContacts() {
+    if (!Store) return;
+    renderEmergencyGrid();
+
+    if (ownersContactsList) {
+      const members = Store.loadMembers();
+      const map = new Map();
+
+      members.forEach((m) => {
+        if (["Apartment Owner", "Local Coordinator", "Community Lead", "Emergency Contact"].includes(m.role)) {
+          const key = `${m.fullName}|${m.phone}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              name: m.fullName,
+              role: m.role,
+              phone: m.phone,
+              detail: [propertyLabel(m.propertyType), m.buildingName, m.unitNumber].filter(Boolean).join(" • ")
+            });
+          }
+        }
+        if (m.coordinatorName && m.coordinatorPhone) {
+          const key = `${m.coordinatorName}|${m.coordinatorPhone}`;
+          if (!map.has(key)) {
+            map.set(key, {
+              name: m.coordinatorName,
+              role: m.propertyType === "house" ? "Local Coordinator" : "Apartment Owner",
+              phone: m.coordinatorPhone,
+              detail: [propertyLabel(m.propertyType), m.buildingName || "Senjerimalai"].filter(Boolean).join(" • ")
+            });
+          }
+        }
+      });
+
+      const list = Array.from(map.values());
+      if (list.length === 0) {
+        ownersContactsList.innerHTML =
+          '<p class="placeholder-note">No apartment owners or local coordinators listed yet. Register them or enter owner details on a resident profile.</p>';
+      } else {
+        ownersContactsList.innerHTML = list
+          .map((item) => {
+            const href = sanitizeTelHref(item.phone);
+            return `
+              <div class="contact-card">
+                <div class="contact-card-head">
+                  <h4>${escapeHtml(item.name)}</h4>
+                  <span class="role-badge">${escapeHtml(item.role)}</span>
+                </div>
+                <div class="contact-meta">${escapeHtml(item.detail)}</div>
+                <div class="contact-meta"><strong>${escapeHtml(maskPhone(item.phone))}</strong></div>
+                <div class="card-actions">
+                  ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call Now</a>` : ""}
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    if (providersList) {
+      const cat = providerCategoryFilter?.value || "ALL";
+      const providers = Store.getProvidersByCategory(cat);
+      if (providers.length === 0) {
+        providersList.innerHTML = '<p class="placeholder-note">No service providers in this category yet.</p>';
+      } else {
+        providersList.innerHTML = providers
+          .map((p) => {
+            const href = sanitizeTelHref(p.phone);
+            return `
+              <div class="contact-card" data-id="${escapeHtml(p.id)}">
+                <div class="contact-card-head">
+                  <div>
+                    <h4>${escapeHtml(p.name)}</h4>
+                    <span class="role-badge">${escapeHtml(p.category)}</span>
+                  </div>
+                  ${p.isSample ? '<span class="sample-tag">Sample</span>' : ""}
+                </div>
+                <div class="contact-meta"><strong>${escapeHtml(p.contactPerson)}</strong> &bull; ${escapeHtml(maskPhone(p.phone))}</div>
+                <div class="contact-meta">${escapeHtml(p.availability)} &bull; ${escapeHtml(p.area)}</div>
+                ${p.notes ? `<div class="contact-meta">${escapeHtml(p.notes)}</div>` : ""}
+                <div class="card-actions">
+                  ${href ? `<a href="${escapeHtml(href)}" class="btn btn-call btn-sm">Call</a>` : ""}
+                  <button type="button" class="btn btn-secondary btn-sm" data-prov-action="edit" data-id="${escapeHtml(p.id)}">Edit</button>
+                  <button type="button" class="btn btn-danger-outline btn-sm" data-prov-action="delete" data-id="${escapeHtml(p.id)}">Delete</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+  }
+
+  function openProviderModal(provider = null) {
+    if (!providerModal || !providerForm) return;
+    clearFormErrors(providerForm);
+    if (providerModalTitle) {
+      providerModalTitle.textContent = provider ? "Edit Service Provider" : "Add Service Provider";
+    }
+    providerForm.querySelector("#provId").value = provider?.id || "";
+    providerForm.querySelector("#provName").value = provider?.name || "";
+    providerForm.querySelector("#provCategory").value = provider?.category || "Plumbing";
+    providerForm.querySelector("#provContactPerson").value = provider?.contactPerson || "";
+    providerForm.querySelector("#provPhone").value = provider?.phone || "";
+    providerForm.querySelector("#provAvailability").value = provider?.availability || "";
+    providerForm.querySelector("#provArea").value = provider?.area || "Senjerimalai, Coimbatore";
+    providerForm.querySelector("#provNotes").value = provider?.notes || "";
+    providerModal.hidden = false;
+    providerForm.querySelector("#provName").focus();
+  }
+
+  /* ---------------- Announcements & Notifications ---------------- */
+  function renderAlerts() {
+    if (!Store) return;
+    const aud = annAudienceFilter?.value || "all";
+
+    if (announcementsList) {
+      const items = Store.loadAnnouncements().filter(
+        (a) => aud === "all" || a.audience === "all" || a.audience === aud
+      );
+      if (items.length === 0) {
+        announcementsList.innerHTML = '<p class="placeholder-note">No announcements for this audience yet.</p>';
+      } else {
+        announcementsList.innerHTML = items
+          .map((a) => {
+            const audLabel =
+              a.audience === "apartment" ? "Apartments Only" : a.audience === "house" ? "Individual Houses" : "All Senjerimalai";
+            return `
+              <div class="alert-item${a.priority === "Urgent" ? " is-urgent" : ""}">
+                <div class="alert-item-head">
+                  <h4>${escapeHtml(a.title)}</h4>
+                  <div>
+                    <span class="priority-badge priority-${escapeHtml(a.priority)}">${escapeHtml(a.priority)}</span>
+                    <span class="type-badge${a.audience === "house" ? " is-house" : ""}">${escapeHtml(audLabel)}</span>
+                  </div>
+                </div>
+                <p>${escapeHtml(a.body)}</p>
+                <div class="alert-item-foot">
+                  <span>By ${escapeHtml(a.author)} &bull; ${escapeHtml(formatDateTime(a.createdAt))}</span>
+                  <button type="button" class="link-btn" data-ann-action="delete" data-id="${escapeHtml(a.id)}">Remove</button>
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      }
+    }
+
+    if (notificationsList) {
+      const notes = Store.loadNotifications();
+      if (notes.length === 0) {
+        notificationsList.innerHTML = '<p class="placeholder-note">You are all caught up. Updates appear here automatically.</p>';
+      } else {
+        notificationsList.innerHTML = notes
+          .map(
+            (n) => `
+              <div class="alert-item${!n.read ? " is-unread" : ""}${n.type === "urgent" ? " is-urgent" : ""}">
+                <div class="alert-item-head">
+                  <h4>${escapeHtml(n.title)}</h4>
+                  ${!n.read ? '<span class="role-badge">New</span>' : ""}
+                </div>
+                <p>${escapeHtml(n.message)}</p>
+                <div class="alert-item-foot">
+                  <span>${escapeHtml(formatDateTime(n.createdAt))}</span>
+                  <span>
+                    ${n.ticketId ? `<button type="button" class="link-btn" data-ntf-action="open" data-id="${escapeHtml(n.id)}">View Issue</button> ` : ""}
+                    ${!n.read ? `<button type="button" class="link-btn" data-ntf-action="read" data-id="${escapeHtml(n.id)}">Mark Read</button>` : "Read"}
+                  </span>
+                </div>
+              </div>
+            `
+          )
+          .join("");
+      }
+    }
+    updateNavBadges();
+  }
+
+  /* ---------------- Shared Delete Confirmation Modal ---------------- */
+  function openDeleteModal(kind, id, label) {
+    if (!deleteModal) return;
+    pendingDelete = { kind, id, label };
+    if (deleteModalTitle) {
+      const titles = {
+        member: "Confirm Member Removal",
+        complaint: "Delete Complaint",
+        provider: "Remove Service Provider",
+        announcement: "Delete Announcement"
+      };
+      deleteModalTitle.textContent = titles[kind] || "Confirm Removal";
+    }
+    if (deleteMemberName) deleteMemberName.textContent = label || "this record";
     deleteModal.hidden = false;
     if (btnCancelDelete) btnCancelDelete.focus();
   }
 
   function closeDeleteModal() {
     if (!deleteModal) return;
-    pendingDeleteId = null;
+    pendingDelete = null;
     deleteModal.hidden = true;
   }
 
-  function bindDeleteWorkflow() {
-    const viewDirectory = document.getElementById("view-directory");
-    if (viewDirectory) {
-      viewDirectory.addEventListener("click", (event) => {
-        const btn = event.target.closest("[data-action='delete']");
-        if (!btn) return;
-        openDeleteModal(btn.dataset.id);
-      });
+  /* ---------------- Edit Member Modal ---------------- */
+  function openEditModal(memberId) {
+    if (!editModal || !editForm || !Store) return;
+    const member = Store.getMemberById(memberId);
+    if (!member) {
+      showToast("Member record could not be found.", "error");
+      return;
     }
-
-    if (btnCloseDeleteModal) btnCloseDeleteModal.addEventListener("click", closeDeleteModal);
-    if (btnCancelDelete) btnCancelDelete.addEventListener("click", closeDeleteModal);
-
-    if (deleteModal) {
-      deleteModal.addEventListener("click", (event) => {
-        if (event.target === deleteModal) closeDeleteModal();
-      });
-    }
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && deleteModal && !deleteModal.hidden) {
-        closeDeleteModal();
-      }
-    });
-
-    if (btnConfirmDelete && window.ConnectaStore) {
-      btnConfirmDelete.addEventListener("click", () => {
-        if (!pendingDeleteId) return;
-        const removed = window.ConnectaStore.deleteMember(pendingDeleteId);
-        closeDeleteModal();
-        if (!removed) {
-          showToast("Unable to delete record. Please try again.", "error");
-          return;
-        }
-        renderDirectory();
-        showToast(`${removed.fullName} was removed from the directory.`, "success");
-      });
-    }
+    clearFormErrors(editForm);
+    editForm.querySelector("#editId").value = member.id;
+    editForm.querySelector("#editPropertyType").value = member.propertyType || "apartment";
+    editForm.querySelector("#editRole").value = member.role || "Resident";
+    editForm.querySelector("#editFullName").value = member.fullName || "";
+    editForm.querySelector("#editPhone").value = member.phone || "";
+    editForm.querySelector("#editEmail").value = member.email || "";
+    editForm.querySelector("#editBuildingName").value = member.buildingName || "";
+    editForm.querySelector("#editUnitNumber").value = member.unitNumber || "";
+    editForm.querySelector("#editLocality").value = Store.DEFAULT_COMMUNITY;
+    editForm.querySelector("#editAddress").value = member.address || "";
+    editForm.querySelector("#editCoordinatorName").value = member.coordinatorName || "";
+    editForm.querySelector("#editCoordinatorPhone").value = member.coordinatorPhone || "";
+    editForm.querySelector("#editSkills").value = member.skills || "";
+    editForm.querySelector("#editNotes").value = member.notes || "";
+    editModal.hidden = false;
+    editForm.querySelector("#editFullName").focus();
   }
 
-  function bindEditWorkflow() {
-    const viewDirectory = document.getElementById("view-directory");
-    if (viewDirectory) {
-      viewDirectory.addEventListener("click", (event) => {
-        const btn = event.target.closest("[data-action='edit']");
-        if (!btn) return;
-        openEditModal(btn.dataset.id);
-      });
-    }
-
-    if (btnCloseEditModal) btnCloseEditModal.addEventListener("click", closeEditModal);
-    if (btnCancelEdit) btnCancelEdit.addEventListener("click", closeEditModal);
-
-    if (editModal) {
-      editModal.addEventListener("click", (event) => {
-        if (event.target === editModal) closeEditModal();
-      });
-    }
-
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && editModal && !editModal.hidden) {
-        closeEditModal();
-      }
-    });
-
-    if (editForm && window.ConnectaStore) {
-      editForm.addEventListener("submit", (event) => {
-        event.preventDefault();
-        clearFormErrors(editForm);
-
-        const formData = new FormData(editForm);
-        const memberId = String(formData.get("id") || "");
-        const values = {
-          fullName: String(formData.get("fullName") || ""),
-          phone: String(formData.get("phone") || ""),
-          email: String(formData.get("email") || ""),
-          role: String(formData.get("role") || "Resident"),
-          address: String(formData.get("address") || ""),
-          locality: String(formData.get("locality") || ""),
-          skills: String(formData.get("skills") || ""),
-          notes: String(formData.get("notes") || "")
-        };
-
-        const errors = validateMemberInput(values);
-        if (Object.keys(errors).length > 0) {
-          const firstBad = showFormErrors(editForm, errors, "edit-err-");
-          if (firstBad) firstBad.focus();
-          showToast("Please fix the highlighted fields before updating.", "error");
-          return;
-        }
-
-        const duplicate = window.ConnectaStore.findDuplicateMember(values, memberId);
-        if (duplicate) {
-          showFormErrors(editForm, { phone: `Matches existing record for ${duplicate.fullName}.` }, "edit-err-");
-          showToast(`Duplicate entry detected (${duplicate.fullName}).`, "error");
-          return;
-        }
-
-        let updated = null;
-        try {
-          updated = window.ConnectaStore.updateMember(memberId, values);
-        } catch (err) {
-          showToast(err.message || "Storage error while updating record.", "error");
-          return;
-        }
-        if (!updated) {
-          showToast("Unable to update record. Please try again.", "error");
-          return;
-        }
-
-        lastAddedId = updated.id;
-        closeEditModal();
-        renderDirectory();
-        showToast(`${updated.fullName}'s details have been updated.`, "success");
-        window.setTimeout(() => {
-          if (lastAddedId === updated.id) lastAddedId = null;
-        }, 2200);
-      });
-    }
+  /* ---------------- Refresh Orchestrator ---------------- */
+  function refreshAll() {
+    if (!Store) return;
+    const members = Store.loadMembers();
+    const complaints = Store.loadComplaints();
+    renderDirectory();
+    renderDashboard(members, complaints);
+    renderSummary(members, complaints);
+    renderComplaints();
+    renderContacts();
+    renderAlerts();
+    updateNavBadges();
   }
 
-  function bindRegistrationForm() {
-    if (!registerForm || !window.ConnectaStore) return;
-
-    registerForm.addEventListener("submit", (event) => {
-      event.preventDefault();
-      clearFormErrors(registerForm);
-
-      const formData = new FormData(registerForm);
-      const values = {
-        fullName: String(formData.get("fullName") || ""),
-        phone: String(formData.get("phone") || ""),
-        email: String(formData.get("email") || ""),
-        role: String(formData.get("role") || "Resident"),
-        address: String(formData.get("address") || ""),
-        locality: String(formData.get("locality") || ""),
-        skills: String(formData.get("skills") || ""),
-        notes: String(formData.get("notes") || "")
-      };
-
-      const errors = validateMemberInput(values);
-      if (Object.keys(errors).length > 0) {
-        const firstBad = showFormErrors(registerForm, errors);
-        if (firstBad) firstBad.focus();
-        showToast("Please fix the highlighted fields before saving.", "error");
-        return;
-      }
-
-      const duplicate = window.ConnectaStore.findDuplicateMember(values);
-      if (duplicate) {
-        showFormErrors(registerForm, { phone: `Matches existing record for ${duplicate.fullName}.` });
-        showToast(`Duplicate entry prevented: ${duplicate.fullName} already exists.`, "error");
-        return;
-      }
-
-      const submitMode = event.submitter?.dataset.submitMode || "view";
-      let saved = null;
-      try {
-        saved = window.ConnectaStore.addMember(values);
-      } catch (err) {
-        showToast(err.message || "Storage error while saving record.", "error");
-        return;
-      }
-      lastAddedId = saved.id;
-      registerForm.reset();
-      renderDirectory();
-      showToast(`${saved.fullName} has been added to Connecta!`, "success");
-
-      if (submitMode === "view") {
-        setActiveView("directory");
-        if (window.location.hash !== "#directory") {
-          window.history.replaceState(null, "", "#directory");
-        }
-      } else {
-        const firstInput = registerForm.querySelector("#regFullName");
-        if (firstInput) firstInput.focus();
-      }
-
-      window.setTimeout(() => {
-        if (lastAddedId === saved.id) {
-          lastAddedId = null;
-        }
-      }, 2200);
-    });
-
-    registerForm.addEventListener("reset", () => {
-      window.setTimeout(() => clearFormErrors(registerForm), 0);
-    });
-  }
-
+  /* ---------------- Event Bindings ---------------- */
   function bindNavigation() {
     navTriggers.forEach((el) => {
       el.addEventListener("click", (event) => {
@@ -944,12 +1493,632 @@
         menuToggle.setAttribute("aria-expanded", String(open));
       });
     }
+  }
 
-    const initialHash = window.location.hash.replace("#", "").trim();
-    if (initialHash && document.getElementById(`view-${initialHash}`)) {
-      setActiveView(initialHash);
-    } else {
-      setActiveView("dashboard");
+  function bindRegistrationForm() {
+    if (!registerForm || !Store) return;
+
+    bindPropertyTypeToggle(registerForm, {
+      buildingLabel: regBuildingLabel,
+      buildingInput: regBuildingName,
+      unitLabel: regUnitLabel,
+      unitInput: regUnitNumber,
+      coordLabel: regCoordinatorLabel,
+      coordPhoneLabel: regCoordinatorPhoneLabel
+    });
+
+    registerForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      clearFormErrors(registerForm);
+
+      const formData = new FormData(registerForm);
+      const values = {
+        propertyType: String(formData.get("propertyType") || "apartment"),
+        fullName: String(formData.get("fullName") || ""),
+        phone: String(formData.get("phone") || ""),
+        email: String(formData.get("email") || ""),
+        role: String(formData.get("role") || "Resident"),
+        buildingName: String(formData.get("buildingName") || ""),
+        unitNumber: String(formData.get("unitNumber") || ""),
+        address: String(formData.get("address") || ""),
+        locality: Store.DEFAULT_COMMUNITY,
+        coordinatorName: String(formData.get("coordinatorName") || ""),
+        coordinatorPhone: String(formData.get("coordinatorPhone") || ""),
+        skills: String(formData.get("skills") || ""),
+        notes: String(formData.get("notes") || "")
+      };
+
+      const errors = validateMemberInput(values);
+      if (Object.keys(errors).length > 0) {
+        const firstBad = showFormErrors(registerForm, errors);
+        if (firstBad) firstBad.focus();
+        showToast("Please fix the highlighted fields before saving.", "error");
+        return;
+      }
+
+      const duplicate = Store.findDuplicateMember(values);
+      if (duplicate) {
+        showFormErrors(registerForm, { phone: `Matches existing record for ${duplicate.fullName}.` });
+        showToast(`Duplicate entry prevented: ${duplicate.fullName} already exists.`, "error");
+        return;
+      }
+
+      const submitMode = event.submitter?.dataset.submitMode || "view";
+      let saved;
+      try {
+        saved = Store.addMember(values);
+      } catch (err) {
+        showToast(err.message || "Storage error while saving record.", "error");
+        return;
+      }
+
+      lastAddedId = saved.id;
+      registerForm.reset();
+      syncPropertyTypeLabels(registerForm, {
+        buildingLabel: regBuildingLabel,
+        buildingInput: regBuildingName,
+        unitLabel: regUnitLabel,
+        unitInput: regUnitNumber,
+        coordLabel: regCoordinatorLabel,
+        coordPhoneLabel: regCoordinatorPhoneLabel
+      });
+      refreshAll();
+      showToast(`${saved.fullName} added to Senjerimalai (${propertyLabel(saved.propertyType)})!`, "success");
+
+      if (submitMode === "view") {
+        setActiveView("directory", { scrollTop: true });
+        window.history.replaceState(null, "", "#directory");
+      } else {
+        const first = registerForm.querySelector("#regFullName");
+        if (first) first.focus();
+      }
+      window.setTimeout(() => {
+        if (lastAddedId === saved.id) lastAddedId = null;
+      }, 2200);
+    });
+
+    registerForm.addEventListener("reset", () => {
+      window.setTimeout(() => {
+        clearFormErrors(registerForm);
+        syncPropertyTypeLabels(registerForm, {
+          buildingLabel: regBuildingLabel,
+          buildingInput: regBuildingName,
+          unitLabel: regUnitLabel,
+          unitInput: regUnitNumber,
+          coordLabel: regCoordinatorLabel,
+          coordPhoneLabel: regCoordinatorPhoneLabel
+        });
+      }, 0);
+    });
+  }
+
+  function bindDirectoryControls() {
+    document.querySelectorAll("[data-prop-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        propertyFilter = btn.dataset.propFilter || "ALL";
+        document.querySelectorAll("[data-prop-filter]").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("is-active", active);
+          b.setAttribute("aria-selected", String(active));
+        });
+        renderDirectory();
+      });
+    });
+
+    const reset = () => {
+      if (searchInput) searchInput.value = "";
+      if (roleFilter) roleFilter.value = "ALL";
+      if (groupBySelect) groupBySelect.value = "none";
+      if (sortSelect) sortSelect.value = "newest";
+      propertyFilter = "ALL";
+      document.querySelectorAll("[data-prop-filter]").forEach((b) => {
+        const active = b.dataset.propFilter === "ALL";
+        b.classList.toggle("is-active", active);
+        b.setAttribute("aria-selected", String(active));
+      });
+      renderDirectory();
+      if (searchInput) searchInput.focus();
+    };
+
+    if (searchInput) searchInput.addEventListener("input", renderDirectory);
+    if (roleFilter) roleFilter.addEventListener("change", renderDirectory);
+    if (groupBySelect) groupBySelect.addEventListener("change", renderDirectory);
+    if (sortSelect) sortSelect.addEventListener("change", renderDirectory);
+    if (btnClearSearch) btnClearSearch.addEventListener("click", reset);
+    if (btnResetFilters) btnResetFilters.addEventListener("click", reset);
+
+    [btnViewCards, btnViewTable].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        directoryLayout = btn.dataset.layout === "table" ? "table" : "cards";
+        if (btnViewCards) btnViewCards.classList.toggle("is-active", directoryLayout === "cards");
+        if (btnViewTable) btnViewTable.classList.toggle("is-active", directoryLayout === "table");
+        renderDirectory();
+      });
+    });
+
+    if (btnTogglePrivacy) {
+      btnTogglePrivacy.addEventListener("click", () => {
+        maskContacts = !maskContacts;
+        btnTogglePrivacy.setAttribute("aria-pressed", String(maskContacts));
+        btnTogglePrivacy.textContent = maskContacts ? "Show Contacts" : "Mask Contacts";
+        refreshAll();
+        showToast(
+          maskContacts ? "Privacy mode on: contact details masked." : "Privacy mode off: contact details visible.",
+          "info"
+        );
+      });
+    }
+
+    const viewDir = document.getElementById("view-directory");
+    if (viewDir) {
+      viewDir.addEventListener("click", (event) => {
+        const editBtn = event.target.closest("[data-action='edit']");
+        if (editBtn) {
+          openEditModal(editBtn.dataset.id);
+          return;
+        }
+        const delBtn = event.target.closest("[data-action='delete']");
+        if (delBtn && Store) {
+          const m = Store.getMemberById(delBtn.dataset.id);
+          if (m) openDeleteModal("member", m.id, m.fullName);
+        }
+      });
+    }
+  }
+
+  function bindComplaintControls() {
+    if (btnToggleComplaintForm) {
+      btnToggleComplaintForm.addEventListener("click", () => setComplaintFormOpen(Boolean(complaintFormCard?.hidden)));
+    }
+    if (btnEmptyReportComplaint) {
+      btnEmptyReportComplaint.addEventListener("click", () => setComplaintFormOpen(true));
+    }
+    if (btnCloseComplaintForm) btnCloseComplaintForm.addEventListener("click", () => setComplaintFormOpen(false));
+    if (btnCancelComplaintForm) btnCancelComplaintForm.addEventListener("click", () => setComplaintFormOpen(false));
+
+    document.querySelectorAll("[data-cmp-prop]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        complaintPropFilter = btn.dataset.cmpProp || "ALL";
+        document.querySelectorAll("[data-cmp-prop]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        renderComplaints();
+      });
+    });
+
+    if (cmpSearchInput) cmpSearchInput.addEventListener("input", renderComplaints);
+    if (cmpCategoryFilter) cmpCategoryFilter.addEventListener("change", renderComplaints);
+    if (cmpStatusFilter) cmpStatusFilter.addEventListener("change", renderComplaints);
+    if (btnClearComplaintFilters) {
+      btnClearComplaintFilters.addEventListener("click", () => {
+        complaintPropFilter = "ALL";
+        if (cmpSearchInput) cmpSearchInput.value = "";
+        if (cmpCategoryFilter) cmpCategoryFilter.value = "ALL";
+        if (cmpStatusFilter) cmpStatusFilter.value = "OPEN";
+        document.querySelectorAll("[data-cmp-prop]").forEach((b) => b.classList.toggle("is-active", b.dataset.cmpProp === "ALL"));
+        renderComplaints();
+      });
+    }
+
+    if (complaintForm && Store) {
+      complaintForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(complaintForm);
+        const fd = new FormData(complaintForm);
+        const user = Store.getCurrentResident();
+        const values = {
+          category: String(fd.get("category") || "Maintenance"),
+          priority: String(fd.get("priority") || "Normal"),
+          title: String(fd.get("title") || ""),
+          description: String(fd.get("description") || ""),
+          propertyType: String(fd.get("propertyType") || "apartment"),
+          unitNumber: String(fd.get("unitNumber") || ""),
+          address: String(fd.get("address") || ""),
+          coordinatorName: String(fd.get("coordinatorName") || ""),
+          coordinatorPhone: String(fd.get("coordinatorPhone") || ""),
+          residentId: user?.memberId || null,
+          residentName: user?.fullName || "Resident",
+          residentPhone: user?.phone || ""
+        };
+
+        const errors = {};
+        if (values.title.trim().length < 4) errors.title = "Enter a brief problem summary (at least 4 characters).";
+        if (values.description.trim().length < 6) errors.description = "Please describe the problem clearly.";
+        if (values.address.trim().length < 4) errors.address = "Please enter the building or street address.";
+        if (Object.keys(errors).length > 0) {
+          const bad = showFormErrors(complaintForm, errors, "cmp-err-");
+          if (bad) bad.focus();
+          showToast("Please complete the highlighted fields.", "error");
+          return;
+        }
+
+        const created = Store.addComplaint(values);
+        complaintForm.reset();
+        setComplaintFormOpen(false);
+        refreshAll();
+        showToast(`${created.ticketId} reported! ${created.coordinatorName} has been notified.`, "success");
+      });
+    }
+
+    if (complaintsList && Store) {
+      complaintsList.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-cmp-action]");
+        if (!btn) return;
+        const action = btn.dataset.cmpAction;
+        const id = btn.dataset.id;
+        if (action === "manage") {
+          openComplaintUpdateModal(id);
+        } else if (action === "notify") {
+          const c = Store.notifyComplaintOwner(id);
+          if (c) {
+            refreshAll();
+            showToast(`Reminder sent to ${c.coordinatorName} (${c.ticketId}).`, "success");
+          }
+        } else if (action === "delete") {
+          const c = Store.getComplaintById(id);
+          if (c) openDeleteModal("complaint", c.id, `${c.ticketId} (${c.title})`);
+        }
+      });
+    }
+
+    const closeCmpModal = () => {
+      if (complaintUpdateModal) complaintUpdateModal.hidden = true;
+    };
+    if (btnCloseCmpUpdateModal) btnCloseCmpUpdateModal.addEventListener("click", closeCmpModal);
+    if (btnCancelCmpUpdate) btnCancelCmpUpdate.addEventListener("click", closeCmpModal);
+    if (complaintUpdateModal) {
+      complaintUpdateModal.addEventListener("click", (e) => {
+        if (e.target === complaintUpdateModal) closeCmpModal();
+      });
+    }
+
+    if (complaintUpdateForm && Store) {
+      complaintUpdateForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const fd = new FormData(complaintUpdateForm);
+        const id = String(fd.get("id") || "");
+        const providerId = String(fd.get("providerId") || "");
+        const newStatus = String(fd.get("status") || "");
+        const note = String(fd.get("note") || "");
+
+        const existing = Store.getComplaintById(id);
+        if (!existing) return;
+
+        if (providerId && providerId !== existing.assignedProviderId) {
+          Store.assignComplaintProvider(id, providerId);
+        }
+        const latest = Store.getComplaintById(id);
+        if (latest && (newStatus !== latest.status || note.trim())) {
+          Store.updateComplaintStatus(id, newStatus, note);
+        }
+        closeCmpModal();
+        refreshAll();
+        showToast(`Complaint ${existing.ticketId} updated.`, "success");
+      });
+    }
+  }
+
+  function bindContactsControls() {
+    if (btnAddProvider) btnAddProvider.addEventListener("click", () => openProviderModal(null));
+    if (providerCategoryFilter) providerCategoryFilter.addEventListener("change", renderContacts);
+
+    const closeProv = () => {
+      if (providerModal) providerModal.hidden = true;
+    };
+    if (btnCloseProviderModal) btnCloseProviderModal.addEventListener("click", closeProv);
+    if (btnCancelProvider) btnCancelProvider.addEventListener("click", closeProv);
+    if (providerModal) {
+      providerModal.addEventListener("click", (e) => {
+        if (e.target === providerModal) closeProv();
+      });
+    }
+
+    if (providerForm && Store) {
+      providerForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(providerForm);
+        const fd = new FormData(providerForm);
+        const id = String(fd.get("id") || "");
+        const data = {
+          name: String(fd.get("name") || ""),
+          category: String(fd.get("category") || "Plumbing"),
+          contactPerson: String(fd.get("contactPerson") || ""),
+          phone: String(fd.get("phone") || ""),
+          availability: String(fd.get("availability") || ""),
+          area: String(fd.get("area") || ""),
+          notes: String(fd.get("notes") || "")
+        };
+        const errors = {};
+        if (data.name.trim().length < 2) errors.name = "Enter a service name.";
+        if (data.contactPerson.trim().length < 2) errors.contactPerson = "Enter a contact person name.";
+        const digits = data.phone.replace(/\D/g, "");
+        if (digits.length < 3 || digits.length > 15) errors.phone = "Enter a valid phone number.";
+        if (Object.keys(errors).length > 0) {
+          showFormErrors(providerForm, errors, "prov-err-");
+          return;
+        }
+        if (id) {
+          Store.updateProvider(id, data);
+          showToast(`${data.name} updated.`, "success");
+        } else {
+          Store.addProvider(data);
+          showToast(`${data.name} added to local providers.`, "success");
+        }
+        closeProv();
+        renderContacts();
+      });
+    }
+
+    if (providersList && Store) {
+      providersList.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-prov-action]");
+        if (!btn) return;
+        const p = Store.loadProviders().find((x) => x.id === btn.dataset.id);
+        if (!p) return;
+        if (btn.dataset.provAction === "edit") {
+          openProviderModal(p);
+        } else if (btn.dataset.provAction === "delete") {
+          openDeleteModal("provider", p.id, p.name);
+        }
+      });
+    }
+  }
+
+  function bindAlertsControls() {
+    const toggleAnn = (open) => {
+      if (!announcementFormCard) return;
+      announcementFormCard.hidden = !open;
+      if (open) {
+        const t = document.getElementById("annTitle");
+        if (t) t.focus();
+      }
+    };
+    if (btnToggleAnnouncementForm) {
+      btnToggleAnnouncementForm.addEventListener("click", () => toggleAnn(Boolean(announcementFormCard?.hidden)));
+    }
+    if (btnCloseAnnouncementForm) btnCloseAnnouncementForm.addEventListener("click", () => toggleAnn(false));
+    if (btnCancelAnnouncementForm) btnCancelAnnouncementForm.addEventListener("click", () => toggleAnn(false));
+    if (annAudienceFilter) annAudienceFilter.addEventListener("change", renderAlerts);
+
+    if (announcementForm && Store) {
+      announcementForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(announcementForm);
+        const fd = new FormData(announcementForm);
+        const user = Store.getCurrentResident();
+        const data = {
+          title: String(fd.get("title") || ""),
+          body: String(fd.get("body") || ""),
+          audience: String(fd.get("audience") || "all"),
+          priority: String(fd.get("priority") || "Info"),
+          author: user?.fullName || "Senjerimalai Coordinator"
+        };
+        const errors = {};
+        if (data.title.trim().length < 3) errors.title = "Enter an announcement title.";
+        if (data.body.trim().length < 6) errors.body = "Enter the announcement message.";
+        if (Object.keys(errors).length > 0) {
+          showFormErrors(announcementForm, errors, "ann-err-");
+          return;
+        }
+        Store.addAnnouncement(data);
+        announcementForm.reset();
+        toggleAnn(false);
+        refreshAll();
+        showToast("Announcement published to Senjerimalai!", "success");
+      });
+    }
+
+    if (announcementsList && Store) {
+      announcementsList.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-ann-action='delete']");
+        if (!btn) return;
+        const a = Store.loadAnnouncements().find((x) => x.id === btn.dataset.id);
+        if (a) openDeleteModal("announcement", a.id, a.title);
+      });
+    }
+
+    if (notificationsList && Store) {
+      notificationsList.addEventListener("click", (event) => {
+        const btn = event.target.closest("[data-ntf-action]");
+        if (!btn) return;
+        const action = btn.dataset.ntfAction;
+        Store.markNotificationRead(btn.dataset.id);
+        renderAlerts();
+        if (action === "open") {
+          setActiveView("complaints", { scrollTop: true });
+          window.history.replaceState(null, "", "#complaints");
+        }
+      });
+    }
+
+    if (btnMarkAllRead && Store) {
+      btnMarkAllRead.addEventListener("click", () => {
+        Store.markAllNotificationsRead();
+        renderAlerts();
+        showToast("All notifications marked as read.", "info");
+      });
+    }
+    if (btnClearReadNotes && Store) {
+      btnClearReadNotes.addEventListener("click", () => {
+        Store.clearReadNotifications();
+        renderAlerts();
+        showToast("Read notifications cleared.", "info");
+      });
+    }
+  }
+
+  function bindModals() {
+    const closeEdit = () => {
+      if (editModal) editModal.hidden = true;
+    };
+    if (btnCloseEditModal) btnCloseEditModal.addEventListener("click", closeEdit);
+    if (btnCancelEdit) btnCancelEdit.addEventListener("click", closeEdit);
+    if (editModal) {
+      editModal.addEventListener("click", (e) => {
+        if (e.target === editModal) closeEdit();
+      });
+    }
+    if (editForm && Store) {
+      editForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        clearFormErrors(editForm);
+        const fd = new FormData(editForm);
+        const memberId = String(fd.get("id") || "");
+        const values = {
+          propertyType: String(fd.get("propertyType") || "apartment"),
+          role: String(fd.get("role") || "Resident"),
+          fullName: String(fd.get("fullName") || ""),
+          phone: String(fd.get("phone") || ""),
+          email: String(fd.get("email") || ""),
+          buildingName: String(fd.get("buildingName") || ""),
+          unitNumber: String(fd.get("unitNumber") || ""),
+          locality: Store.DEFAULT_COMMUNITY,
+          address: String(fd.get("address") || ""),
+          coordinatorName: String(fd.get("coordinatorName") || ""),
+          coordinatorPhone: String(fd.get("coordinatorPhone") || ""),
+          skills: String(fd.get("skills") || ""),
+          notes: String(fd.get("notes") || "")
+        };
+        const errors = validateMemberInput(values);
+        if (Object.keys(errors).length > 0) {
+          const bad = showFormErrors(editForm, errors, "edit-err-");
+          if (bad) bad.focus();
+          showToast("Please fix the highlighted fields before updating.", "error");
+          return;
+        }
+        const dup = Store.findDuplicateMember(values, memberId);
+        if (dup) {
+          showFormErrors(editForm, { phone: `Matches existing record for ${dup.fullName}.` }, "edit-err-");
+          showToast(`Duplicate entry detected (${dup.fullName}).`, "error");
+          return;
+        }
+        try {
+          const updated = Store.updateMember(memberId, values);
+          if (!updated) {
+            showToast("Unable to update record.", "error");
+            return;
+          }
+          lastAddedId = updated.id;
+          closeEdit();
+          syncAuthChrome();
+          refreshAll();
+          showToast(`${updated.fullName}'s record updated.`, "success");
+          window.setTimeout(() => {
+            if (lastAddedId === updated.id) lastAddedId = null;
+          }, 2200);
+        } catch (err) {
+          showToast(err.message || "Storage error while updating.", "error");
+        }
+      });
+    }
+
+    if (btnCloseDeleteModal) btnCloseDeleteModal.addEventListener("click", closeDeleteModal);
+    if (btnCancelDelete) btnCancelDelete.addEventListener("click", closeDeleteModal);
+    if (deleteModal) {
+      deleteModal.addEventListener("click", (e) => {
+        if (e.target === deleteModal) closeDeleteModal();
+      });
+    }
+    if (btnConfirmDelete && Store) {
+      btnConfirmDelete.addEventListener("click", () => {
+        if (!pendingDelete) return;
+        const { kind, id, label } = pendingDelete;
+        closeDeleteModal();
+        if (kind === "member") Store.deleteMember(id);
+        else if (kind === "complaint") Store.deleteComplaint(id);
+        else if (kind === "provider") Store.deleteProvider(id);
+        else if (kind === "announcement") Store.deleteAnnouncement(id);
+        refreshAll();
+        showToast(`Removed ${label}.`, "success");
+      });
+    }
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape") return;
+      if (deleteModal && !deleteModal.hidden) closeDeleteModal();
+      else if (editModal && !editModal.hidden) closeEdit();
+      else if (complaintUpdateModal && !complaintUpdateModal.hidden) complaintUpdateModal.hidden = true;
+      else if (providerModal && !providerModal.hidden) providerModal.hidden = true;
+    });
+  }
+
+  function bindBackupControls() {
+    if (btnExportBackup && Store) {
+      btnExportBackup.addEventListener("click", () => {
+        try {
+          const json = Store.exportMembersJson();
+          const blob = new Blob([json], { type: "application/json" });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `connecta-senjerimalai-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          URL.revokeObjectURL(url);
+          showToast("Full Senjerimalai backup exported.", "success");
+        } catch (err) {
+          showToast(err.message || "Could not export backup.", "error");
+        }
+      });
+    }
+
+    if (btnCopyBackup && Store) {
+      btnCopyBackup.addEventListener("click", () => {
+        const json = Store.exportMembersJson();
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard
+            .writeText(json)
+            .then(() => showToast("Backup JSON copied to clipboard.", "success"))
+            .catch(() => showToast("Copy failed on this device — use Export JSON Backup.", "error"));
+        } else {
+          showToast("Clipboard unavailable — use Export JSON Backup.", "error");
+        }
+      });
+    }
+
+    if (importBackupInput && Store) {
+      importBackupInput.addEventListener("change", () => {
+        const file = importBackupInput.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const res = Store.importMembersJson(String(reader.result || ""));
+            refreshAll();
+            showToast(`Imported ${res.added} new records (${res.total} total residents).`, "success");
+          } catch (err) {
+            showToast(err.message || "Failed to import backup file.", "error");
+          } finally {
+            importBackupInput.value = "";
+          }
+        };
+        reader.onerror = () => {
+          showToast("Unable to read backup file.", "error");
+          importBackupInput.value = "";
+        };
+        reader.readAsText(file);
+      });
+    }
+  }
+
+  function bindWelcomeTip() {
+    if (!welcomeTip) return;
+    let dismissed = false;
+    try {
+      dismissed = window.localStorage.getItem(WELCOME_KEY) === "1";
+    } catch {
+      dismissed = false;
+    }
+    welcomeTip.hidden = dismissed;
+    if (btnDismissWelcome) {
+      btnDismissWelcome.addEventListener("click", () => {
+        welcomeTip.hidden = true;
+        try {
+          window.localStorage.setItem(WELCOME_KEY, "1");
+        } catch {
+          // ignore
+        }
+      });
     }
   }
 
@@ -961,19 +2130,41 @@
     showToast("An unexpected action error occurred. Your saved records are safe.", "error");
   });
 
-  window.ConnectaUI = { setActiveView, showToast, updateCounts, renderDirectory, validateMemberInput };
+  window.ConnectaUI = {
+    setActiveView,
+    showToast,
+    updateCounts,
+    renderDirectory,
+    refreshAll,
+    validateMemberInput
+  };
 
   document.addEventListener("DOMContentLoaded", () => {
+    bindAuth();
     bindNavigation();
     bindRegistrationForm();
     bindLiveValidation(registerForm, "err-");
     bindLiveValidation(editForm, "edit-err-");
-    bindDirectoryToggle();
-    bindSearch();
-    bindEditWorkflow();
-    bindDeleteWorkflow();
+    bindDirectoryControls();
+    bindComplaintControls();
+    bindContactsControls();
+    bindAlertsControls();
+    bindModals();
     bindBackupControls();
     bindWelcomeTip();
-    renderDirectory();
+
+    const user = syncAuthChrome();
+    refreshAll();
+    if (user) {
+      prefillComplaintFormFromUser();
+      const initialHash = window.location.hash.replace("#", "").trim();
+      const validView = initialHash && initialHash !== "auth" && document.getElementById(`view-${initialHash}`)
+        ? initialHash
+        : "dashboard";
+      setActiveView(validView);
+    } else {
+      switchAuthTab("login");
+      setActiveView("auth");
+    }
   });
 })();

@@ -27,9 +27,22 @@ Student repository - Akshaya T - 26BIT004
 - Signed release Android APK (`apk/Connecta.apk`, v1/v2/v3 verified)
 - Local HTTP APK download server (`scripts/serve_apk.py`, port `8080`)
 
+## Final Workflow (Coimbatore → Senjerimalai, v1.0.3)
+1. Resident Registration / Login (salted SHA-256 local accounts + session persistence + logout)
+2. Fixed default location: **Coimbatore → Senjerimalai** (no community or village selection)
+3. Property Type selection: **Apartment** or **Individual House**
+4. Separate Flat/Floor or House/Door, Building/Street, Address, and Owner/Coordinator details
+5. Dashboard & Community Directory with dedicated **All Senjerimalai / Apartments / Individual Houses** tabs
+6. Report problems: Plumbing, Electrical, Water Supply, Cleaning, Maintenance & Other
+7. Automatic notification to the Apartment Owner or Local Coordinator
+8. Owner/coordinator assigns & contacts appropriate local service provider
+9. One-tap direct calling (`tel:` via Android `ACTION_DIAL`) for owners, coordinators, plumbers, electricians & emergency services (**112**, 100, 101, 108, 181, 1098)
+10. Full 5-stage complaint tracking until resolution (`Reported → Owner Notified → Provider Contacted → In Progress → Resolved`) with timeline
+11. Community announcements (All / Apartments / Houses), live notifications with unread badge, and 24×7 emergency assistance
+
 ## Verification & APK Delivery
 - Run tests: `python tests/verify_connecta.py`
 - Rebuild signed APK: `powershell -ExecutionPolicy Bypass -File scripts/build_apk.ps1`
 - Start local APK server: `python scripts/serve_apk.py`
-- Direct APK path: `apk/Connecta.apk` (`115,843 bytes`, SHA-256 `22416a74d968b91c4650e5cbb09d66d2872ec561ca6f256356058f83fb37726b`)
+- Direct APK path: `apk/Connecta.apk` (`259,203 bytes`, SHA-256 `8107d13ab5f65c2ef82119ffbc30f8208d0cf7a645be1c91a51a0b1176a3b1ca`)
 

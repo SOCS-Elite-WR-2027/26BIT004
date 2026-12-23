@@ -1,6 +1,8 @@
 package com.connecta.community;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
 import android.content.res.AssetManager;
 import android.graphics.Color;
 import android.net.Uri;
@@ -14,6 +16,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -66,7 +69,6 @@ public class MainActivity extends Activity {
                     if (path == null || path.isEmpty() || "/".equals(path)) {
                         path = "/index.html";
                     }
-                    // Strip leading slash and prevent path traversal
                     String cleanPath = path.startsWith("/") ? path.substring(1) : path;
                     if (cleanPath.contains("..")) {
                         return notFoundResponse("Forbidden");
@@ -87,10 +89,22 @@ public class MainActivity extends Activity {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (uri != null && APP_HOST.equals(uri.getHost())) {
+                if (uri == null) return false;
+
+                String scheme = uri.getScheme() != null ? uri.getScheme().toLowerCase() : "";
+                if ("tel".equals(scheme)) {
+                    openExternalIntent(new Intent(Intent.ACTION_DIAL, uri), "No phone dialer available on this device.");
+                    return true;
+                }
+                if ("sms".equals(scheme) || "smsto".equals(scheme) || "mailto".equals(scheme)) {
+                    openExternalIntent(new Intent(Intent.ACTION_VIEW, uri), "No matching app available to handle this action.");
+                    return true;
+                }
+                if (APP_HOST.equals(uri.getHost())) {
                     return false;
                 }
-                return super.shouldOverrideUrlLoading(view, request);
+                openExternalIntent(new Intent(Intent.ACTION_VIEW, uri), "Unable to open external link.");
+                return true;
             }
         });
 
@@ -98,6 +112,15 @@ public class MainActivity extends Activity {
         webView.loadUrl(START_URL);
 
         setContentView(webView);
+    }
+
+    private void openExternalIntent(Intent intent, String fallbackMessage) {
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, fallbackMessage, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static WebResourceResponse notFoundResponse(String message) {

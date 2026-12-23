@@ -4,9 +4,9 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
-  <meta name="description" content="Connecta – Local Community Directory Management Application">
+  <meta name="description" content="Connecta – Local Community Management for Coimbatore → Senjerimalai">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
-  <title>Connecta – Local Community</title>
+  <title>Connecta – Senjerimalai Community</title>
   <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
   <link rel="stylesheet" href="css/styles.css">
 </head>
@@ -20,46 +20,57 @@
           <img src="assets/icon.svg" alt="Connecta logo" class="brand-logo" width="42" height="42">
           <div class="brand-text">
             <span class="brand-name">Connecta</span>
-            <span class="brand-tagline">Local Community Directory</span>
+            <span class="brand-tagline">Coimbatore &rarr; Senjerimalai</span>
           </div>
         </a>
 
-        <button
-          type="button"
-          class="menu-toggle"
-          id="menuToggle"
-          aria-label="Toggle navigation menu"
-          aria-expanded="false"
-          aria-controls="mainNav"
-        >
-          <span></span>
-          <span></span>
-          <span></span>
-        </button>
+        <div class="header-right">
+          <a href="tel:112" class="sos-pill" aria-label="Call Emergency Helpline 112">SOS 112</a>
+          <button
+            type="button"
+            class="menu-toggle"
+            id="menuToggle"
+            aria-label="Toggle navigation menu"
+            aria-expanded="false"
+            aria-controls="mainNav"
+          >
+            <span></span>
+            <span></span>
+            <span></span>
+          </button>
+        </div>
 
         <nav class="main-nav" id="mainNav" aria-label="Primary navigation">
           <button type="button" class="nav-btn is-active" data-nav="dashboard">Dashboard</button>
-          <button type="button" class="nav-btn" data-nav="register">Register</button>
           <button type="button" class="nav-btn" data-nav="directory">Directory</button>
+          <button type="button" class="nav-btn" data-nav="complaints">
+            Complaints <span class="nav-badge" id="navOpenComplaintsBadge" hidden>0</span>
+          </button>
+          <button type="button" class="nav-btn" data-nav="contacts">Contacts</button>
+          <button type="button" class="nav-btn" data-nav="alerts">
+            Alerts <span class="nav-badge nav-badge-danger" id="navUnreadBadge" hidden>0</span>
+          </button>
           <button type="button" class="nav-btn" data-nav="summary">Summary</button>
+          <button type="button" class="nav-btn nav-btn-auth" id="btnLogout" hidden>Logout</button>
         </nav>
       </div>
     </header>
 
-    <!-- Gradient Hero Banner -->
-    <section class="hero-banner">
+    <!-- Gradient Hero Banner (shown when signed in) -->
+    <section class="hero-banner" id="heroBanner" hidden>
       <div class="container hero-inner">
         <div class="hero-copy">
-          <span class="hero-pill">Community Management Suite</span>
-          <h1>Connecta – Local Community</h1>
-          <p>
-            A modern, organized directory to register neighbors, keep contact details
-            accurate, search records instantly, and track community insights in one place.
+          <span class="hero-pill">Coimbatore &rarr; Senjerimalai</span>
+          <h1 id="heroTitle">Connecta – Senjerimalai Community</h1>
+          <p id="heroSubtitle">
+            Manage Apartment and Individual House records, report maintenance issues,
+            notify owners or coordinators, and call local service providers or 112 directly.
           </p>
         </div>
         <div class="hero-actions">
-          <button type="button" class="btn btn-light" data-nav="register">Register Member</button>
+          <button type="button" class="btn btn-light" data-nav="complaints">Report Problem</button>
           <button type="button" class="btn btn-outline-light" data-nav="directory">View Directory</button>
+          <a href="tel:112" class="btn btn-danger-hero">Call 112</a>
         </div>
       </div>
     </section>
@@ -69,23 +80,227 @@
       <!-- Toast / Status Region -->
       <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="true"></div>
 
+      <!-- Resident Login / Register Gate (Step 1–4) -->
+      <section id="view-auth" class="view is-active" aria-labelledby="authHeading">
+        <div class="auth-layout">
+          <div class="auth-intro">
+            <span class="hero-pill auth-pill">Default Location: Coimbatore &rarr; Senjerimalai</span>
+            <h1 id="authHeading">Connecta – Local Community</h1>
+            <p class="auth-lead">
+              One connected community app for <strong>Senjerimalai, Coimbatore</strong>.
+              Separate <strong>Apartment</strong> and <strong>Individual House</strong> records,
+              instant maintenance reporting, direct owner &amp; provider calling, and 24&times;7 emergency assistance.
+            </p>
+            <div class="auth-feature-list">
+              <div class="auth-feature-item">
+                <strong>Fixed Community Location</strong>
+                <span>Coimbatore &rarr; Senjerimalai pre-selected automatically.</span>
+              </div>
+              <div class="auth-feature-item">
+                <strong>Apartments &amp; Individual Houses</strong>
+                <span>Track flat/door numbers, addresses, and owner/coordinator contacts separately.</span>
+              </div>
+              <div class="auth-feature-item">
+                <strong>Issues, Service Providers &amp; 112</strong>
+                <span>Report plumbing, electrical, water &amp; cleaning issues and track until resolved.</span>
+              </div>
+            </div>
+
+            <div class="auth-sos-box">
+              <div>
+                <strong>Need Urgent Help Right Now?</strong>
+                <p>Call National Emergency 112 without logging in.</p>
+              </div>
+              <a href="tel:112" class="btn btn-danger">Call 112</a>
+            </div>
+          </div>
+
+          <div class="card auth-card">
+            <div class="auth-tabs" role="tablist" aria-label="Resident access">
+              <button type="button" class="auth-tab is-active" id="tabAuthLogin" role="tab" aria-selected="true" aria-controls="panelAuthLogin">Resident Login</button>
+              <button type="button" class="auth-tab" id="tabAuthRegister" role="tab" aria-selected="false" aria-controls="panelAuthRegister">Register Resident</button>
+            </div>
+
+            <!-- Login Form -->
+            <div id="panelAuthLogin" role="tabpanel" aria-labelledby="tabAuthLogin">
+              <form id="loginForm" novalidate>
+                <div class="location-lock-box">
+                  <span class="lock-label">Community Location</span>
+                  <strong>Coimbatore &rarr; Senjerimalai</strong>
+                </div>
+                <div class="form-stack">
+                  <div class="form-group">
+                    <label for="loginPhone">Registered Phone Number <span class="req">*</span></label>
+                    <input type="tel" id="loginPhone" name="phone" placeholder="e.g., +91 98765 43210" autocomplete="tel" required>
+                    <small class="field-error" id="login-err-phone"></small>
+                  </div>
+                  <div class="form-group">
+                    <label for="loginPassword">Password / PIN <span class="req">*</span></label>
+                    <input type="password" id="loginPassword" name="password" placeholder="Enter your password or PIN" autocomplete="current-password" required>
+                    <small class="field-error" id="login-err-password"></small>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary btn-block">Login to Senjerimalai</button>
+                </div>
+                <p class="auth-switch-copy">
+                  New resident in Senjerimalai?
+                  <button type="button" class="link-btn" id="btnGoToRegister">Create Resident Account</button>
+                </p>
+              </form>
+            </div>
+
+            <!-- Resident Registration Form (Steps 1–4) -->
+            <div id="panelAuthRegister" role="tabpanel" aria-labelledby="tabAuthRegister" hidden>
+              <form id="authRegisterForm" novalidate>
+                <div class="location-lock-box">
+                  <span class="lock-label">Default Location (Fixed)</span>
+                  <strong>Coimbatore &rarr; Senjerimalai</strong>
+                </div>
+
+                <div class="form-group property-type-group">
+                  <span class="group-label">Select Property Type <span class="req">*</span></span>
+                  <div class="property-toggle-cards">
+                    <label class="property-card is-selected">
+                      <input type="radio" name="propertyType" value="apartment" checked>
+                      <span class="property-title">Apartment</span>
+                      <span class="property-desc">Flat / Floor &amp; Apartment Owner</span>
+                    </label>
+                    <label class="property-card">
+                      <input type="radio" name="propertyType" value="house">
+                      <span class="property-title">Individual House</span>
+                      <span class="property-desc">Door No. / Street &amp; Coordinator</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="form-grid">
+                  <div class="form-group">
+                    <label for="authFullName">Full Name <span class="req">*</span></label>
+                    <input type="text" id="authFullName" name="fullName" placeholder="e.g., Akshaya T" autocomplete="name" required>
+                    <small class="field-error" id="auth-err-fullName"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authPhone">Phone Number <span class="req">*</span></label>
+                    <input type="tel" id="authPhone" name="phone" placeholder="e.g., +91 98765 43210" autocomplete="tel" required>
+                    <small class="field-error" id="auth-err-phone"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authEmail">Email Address</label>
+                    <input type="email" id="authEmail" name="email" placeholder="e.g., name@example.com" autocomplete="email">
+                    <small class="field-error" id="auth-err-email"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authRole">Community Role <span class="req">*</span></label>
+                    <select id="authRole" name="role" required>
+                      <option value="Resident">Resident</option>
+                      <option value="Apartment Owner">Apartment Owner</option>
+                      <option value="Local Coordinator">Local Coordinator</option>
+                      <option value="Volunteer">Volunteer</option>
+                      <option value="Emergency Contact">Emergency Contact</option>
+                      <option value="Local Business">Local Business</option>
+                      <option value="Senior Citizen">Senior Citizen</option>
+                    </select>
+                    <small class="field-error" id="auth-err-role"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authBuildingName" id="authBuildingLabel">Apartment / Complex Name <span class="req">*</span></label>
+                    <input type="text" id="authBuildingName" name="buildingName" placeholder="e.g., Lotus Residency, Block A" required>
+                    <small class="field-error" id="auth-err-buildingName"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authUnitNumber" id="authUnitLabel">Flat / Floor Number <span class="req">*</span></label>
+                    <input type="text" id="authUnitNumber" name="unitNumber" placeholder="e.g., Flat A-204, 2nd Floor" required>
+                    <small class="field-error" id="auth-err-unitNumber"></small>
+                  </div>
+
+                  <div class="form-group form-group-full">
+                    <label for="authAddress">Full Address / Landmark <span class="req">*</span></label>
+                    <input type="text" id="authAddress" name="address" placeholder="e.g., Near Senjerimalai Main Road, Coimbatore" autocomplete="street-address" required>
+                    <small class="field-error" id="auth-err-address"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authCoordinatorName" id="authCoordinatorLabel">Apartment Owner Name</label>
+                    <input type="text" id="authCoordinatorName" name="coordinatorName" placeholder="e.g., Ramesh Kumar">
+                    <small class="field-error" id="auth-err-coordinatorName"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authCoordinatorPhone" id="authCoordinatorPhoneLabel">Owner / Coordinator Phone</label>
+                    <input type="tel" id="authCoordinatorPhone" name="coordinatorPhone" placeholder="e.g., +91 98422 11223">
+                    <small class="field-error" id="auth-err-coordinatorPhone"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authPassword">Create Password / PIN <span class="req">*</span></label>
+                    <input type="password" id="authPassword" name="password" placeholder="Minimum 4 characters" autocomplete="new-password" required>
+                    <small class="field-error" id="auth-err-password"></small>
+                  </div>
+
+                  <div class="form-group">
+                    <label for="authConfirmPassword">Confirm Password / PIN <span class="req">*</span></label>
+                    <input type="password" id="authConfirmPassword" name="confirmPassword" placeholder="Re-enter password" autocomplete="new-password" required>
+                    <small class="field-error" id="auth-err-confirmPassword"></small>
+                  </div>
+                </div>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary btn-block">Register &amp; Enter Connecta</button>
+                </div>
+                <p class="auth-switch-copy">
+                  Already registered?
+                  <button type="button" class="link-btn" id="btnGoToLogin">Login here</button>
+                </p>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- Dashboard View -->
-      <section id="view-dashboard" class="view is-active" aria-labelledby="dashboardHeading">
+      <section id="view-dashboard" class="view" aria-labelledby="dashboardHeading" hidden>
         <div class="section-head">
           <div>
             <h2 id="dashboardHeading">Community Dashboard</h2>
-            <p class="section-subtitle">Real-time snapshot of your local community directory and quick actions.</p>
+            <p class="section-subtitle">Coimbatore &rarr; Senjerimalai &bull; Live snapshot of residents, issues, and alerts.</p>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Register Member</button>
+          <div class="head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="register">+ Add Member</button>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="complaints">+ Report Problem</button>
+          </div>
+        </div>
+
+        <div id="residentProfileBanner" class="card resident-banner" hidden>
+          <div class="resident-banner-info">
+            <div class="avatar" id="residentAvatar" aria-hidden="true">C</div>
+            <div>
+              <div class="resident-banner-title">
+                <strong id="residentNameLabel">Resident</strong>
+                <span class="type-badge" id="residentTypeBadge">Apartment</span>
+                <span class="role-badge" id="residentRoleBadge">Resident</span>
+              </div>
+              <p class="resident-banner-meta" id="residentAddressMeta">Coimbatore &rarr; Senjerimalai</p>
+            </div>
+          </div>
+          <div class="card-actions">
+            <a href="tel:112" class="btn btn-danger btn-sm">SOS 112</a>
+            <button type="button" class="btn btn-secondary btn-sm" data-nav="contacts">Direct Call</button>
+          </div>
         </div>
 
         <div id="welcomeTip" class="card welcome-tip" hidden>
           <div>
-            <strong>New to Connecta? Start in 3 easy steps:</strong>
+            <strong>New to Connecta Senjerimalai? Quick guide:</strong>
             <p class="welcome-steps">
-              1. Tap <em>Register</em> to add neighbors &bull;
-              2. Open <em>Directory</em> to search, edit, or organize records &bull;
-              3. Use <em>Summary</em> to view insights and export backups.
+              1. Manage <em>Apartments</em> &amp; <em>Individual Houses</em> in Directory &bull;
+              2. Report maintenance issues in <em>Complaints</em> to notify your owner/coordinator &bull;
+              3. Call plumbers, electricians, or <strong>112</strong> from <em>Contacts</em>.
             </p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btnDismissWelcome">Got it</button>
@@ -95,67 +310,123 @@
           <article class="card stat-card accent-indigo">
             <span class="stat-label">Total Members</span>
             <strong class="stat-value" id="dashTotalPlaceholder">0</strong>
-            <p class="stat-meta">Registered community profiles stored locally.</p>
+            <p class="stat-meta">Registered residents in Senjerimalai.</p>
           </article>
           <article class="card stat-card accent-violet">
-            <span class="stat-label">Localities Covered</span>
-            <strong class="stat-value" id="dashLocalitiesCount">0</strong>
-            <p class="stat-meta">Unique wards or neighborhoods represented.</p>
+            <span class="stat-label">Apartments</span>
+            <strong class="stat-value" id="dashApartmentsCount">0</strong>
+            <p class="stat-meta">Separate apartment resident records.</p>
           </article>
           <article class="card stat-card accent-teal">
-            <span class="stat-label">Volunteers &amp; Leads</span>
-            <strong class="stat-value" id="dashVolunteersCount">0</strong>
-            <p class="stat-meta">Active helpers, leads, and emergency contacts.</p>
+            <span class="stat-label">Individual Houses</span>
+            <strong class="stat-value" id="dashHousesCount">0</strong>
+            <p class="stat-meta">Separate house resident records.</p>
+          </article>
+          <article class="card stat-card accent-amber">
+            <span class="stat-label">Open Complaints</span>
+            <strong class="stat-value" id="dashOpenComplaintsCount">0</strong>
+            <p class="stat-meta">Active issues awaiting resolution.</p>
           </article>
           <article class="card stat-card accent-emerald">
-            <span class="stat-label">Reachable by Email</span>
-            <strong class="stat-value" id="dashEmailCount">0</strong>
-            <p class="stat-meta">Profiles with an optional email address on file.</p>
+            <span class="stat-label">Volunteers &amp; Owners</span>
+            <strong class="stat-value" id="dashVolunteersCount">0</strong>
+            <p class="stat-meta">Owners, coordinators, leads &amp; helpers.</p>
+          </article>
+          <article class="card stat-card accent-rose">
+            <span class="stat-label">Unread Alerts</span>
+            <strong class="stat-value" id="dashUnreadAlertsCount">0</strong>
+            <p class="stat-meta">Announcements &amp; issue notifications.</p>
           </article>
         </div>
+
+        <!-- Hidden legacy counters retained for smooth compatibility -->
+        <span id="dashLocalitiesCount" hidden>1</span>
+        <span id="dashEmailCount" hidden>0</span>
 
         <div class="dashboard-split">
           <article class="card">
-            <h3 class="card-title">Quick Navigation</h3>
-            <p class="section-subtitle">Jump directly to any major Connecta workflow.</p>
+            <h3 class="card-title">Quick Actions</h3>
+            <p class="section-subtitle">Jump directly to any Senjerimalai workflow.</p>
             <div class="quick-links">
-              <button type="button" class="quick-link-btn" data-nav="register">
-                <strong>Register New Member</strong>
-                <span>Add a neighbor with validated contact details.</span>
+              <button type="button" class="quick-link-btn" data-nav="complaints">
+                <strong>Report &amp; Track a Problem</strong>
+                <span>Plumbing, electrical, water supply, cleaning, or maintenance.</span>
               </button>
               <button type="button" class="quick-link-btn" data-nav="directory">
-                <strong>Open Full Directory</strong>
-                <span>Browse cards or tables, search, filter, edit, or remove.</span>
+                <strong>Community Directory</strong>
+                <span>Separate Apartment &amp; Individual House records in Senjerimalai.</span>
               </button>
-              <button type="button" class="quick-link-btn" data-nav="summary">
-                <strong>View Application Summary</strong>
-                <span>Inspect live role breakdowns and directory health.</span>
+              <button type="button" class="quick-link-btn" data-nav="contacts">
+                <strong>Call Owners, Providers &amp; 112</strong>
+                <span>Direct calling for plumbers, electricians, owners &amp; emergencies.</span>
+              </button>
+              <button type="button" class="quick-link-btn" data-nav="alerts">
+                <strong>Announcements &amp; Notifications</strong>
+                <span>Read community updates and issue progress alerts.</span>
+              </button>
+              <button type="button" class="quick-link-btn" data-nav="register">
+                <strong>Add New Resident Record</strong>
+                <span>Register another Apartment or Individual House member.</span>
               </button>
             </div>
           </article>
 
-          <article class="card">
-            <h3 class="card-title">Recent Additions</h3>
-            <p class="section-subtitle">Latest members added to the community directory.</p>
-            <div id="dashRecentList" class="recent-list">
-              <p class="placeholder-note">No members registered yet. Add your first member to see recent activity here.</p>
-            </div>
-          </article>
+          <div class="dashboard-stack">
+            <article class="card">
+              <div class="card-head-inline">
+                <h3 class="card-title">Recent Issues</h3>
+                <button type="button" class="link-btn" data-nav="complaints">View all</button>
+              </div>
+              <div id="dashRecentComplaints" class="recent-list">
+                <p class="placeholder-note">No complaints reported yet.</p>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head-inline">
+                <h3 class="card-title">Recent Residents</h3>
+                <button type="button" class="link-btn" data-nav="directory">View all</button>
+              </div>
+              <div id="dashRecentList" class="recent-list">
+                <p class="placeholder-note">No members registered yet.</p>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
-      <!-- Register View -->
+      <!-- Register / Add Member View (Preserved Step 3 & Step 5) -->
       <section id="view-register" class="view" aria-labelledby="registerHeading" hidden>
         <div class="section-head">
           <div>
-            <h2 id="registerHeading">Community Registration</h2>
-            <p class="section-subtitle">Register a neighbor by entering their contact and locality details.</p>
+            <h2 id="registerHeading">Add Community Member</h2>
+            <p class="section-subtitle">Add an Apartment or Individual House resident under Coimbatore &rarr; Senjerimalai.</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">View Directory</button>
         </div>
 
         <div class="card form-card">
+          <div class="location-lock-box">
+            <span class="lock-label">Default Community Location (Fixed)</span>
+            <strong>Coimbatore &rarr; Senjerimalai</strong>
+          </div>
           <form id="registerForm" novalidate>
+            <div class="form-group property-type-group">
+              <span class="group-label">Property Type <span class="req">*</span></span>
+              <div class="property-toggle-cards">
+                <label class="property-card is-selected">
+                  <input type="radio" name="propertyType" value="apartment" checked>
+                  <span class="property-title">Apartment</span>
+                  <span class="property-desc">Flat / Block / Floor</span>
+                </label>
+                <label class="property-card">
+                  <input type="radio" name="propertyType" value="house">
+                  <span class="property-title">Individual House</span>
+                  <span class="property-desc">Door No. / Street</span>
+                </label>
+              </div>
+            </div>
+
             <div class="form-grid">
               <div class="form-group">
                 <label for="regFullName">Full Name <span class="req">*</span></label>
@@ -181,6 +452,8 @@
                 <label for="regRole">Community Role <span class="req">*</span></label>
                 <select id="regRole" name="role" required>
                   <option value="Resident">Resident</option>
+                  <option value="Apartment Owner">Apartment Owner</option>
+                  <option value="Local Coordinator">Local Coordinator</option>
                   <option value="Volunteer">Volunteer</option>
                   <option value="Community Lead">Community Lead</option>
                   <option value="Emergency Contact">Emergency Contact</option>
@@ -190,15 +463,27 @@
                 <small class="field-error" id="err-role"></small>
               </div>
 
+              <div class="form-group">
+                <label for="regBuildingName" id="regBuildingLabel">Apartment / Complex Name <span class="req">*</span></label>
+                <input type="text" id="regBuildingName" name="buildingName" placeholder="e.g., Lotus Residency, Block B">
+                <small class="field-error" id="err-buildingName"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="regUnitNumber" id="regUnitLabel">Flat / Floor Number <span class="req">*</span></label>
+                <input type="text" id="regUnitNumber" name="unitNumber" placeholder="e.g., B-204, 2nd Floor">
+                <small class="field-error" id="err-unitNumber"></small>
+              </div>
+
               <div class="form-group form-group-full">
-                <label for="regAddress">Street Address / House No. <span class="req">*</span></label>
-                <input type="text" id="regAddress" name="address" placeholder="e.g., 24 Rose Avenue, Block B" autocomplete="street-address" required>
+                <label for="regAddress">Street Address / Landmark <span class="req">*</span></label>
+                <input type="text" id="regAddress" name="address" placeholder="e.g., 24 Rose Avenue, Senjerimalai" autocomplete="street-address" required>
                 <small class="field-error" id="err-address"></small>
               </div>
 
               <div class="form-group">
-                <label for="regLocality">Locality / Ward <span class="req">*</span></label>
-                <input type="text" id="regLocality" name="locality" placeholder="e.g., Anna Nagar West" required>
+                <label for="regLocality">Community Area (Fixed)</label>
+                <input type="text" id="regLocality" name="locality" value="Senjerimalai" readonly class="readonly-input">
                 <small class="field-error" id="err-locality"></small>
               </div>
 
@@ -207,6 +492,18 @@
                 <input type="text" id="regSkills" name="skills" placeholder="e.g., First Aid, Tutoring, Plumbing">
                 <small class="field-hint">Optional — comma-separated skills neighbors can search.</small>
                 <small class="field-error" id="err-skills"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="regCoordinatorName" id="regCoordinatorLabel">Apartment Owner Name</label>
+                <input type="text" id="regCoordinatorName" name="coordinatorName" placeholder="e.g., Ramesh Kumar">
+                <small class="field-error" id="err-coordinatorName"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="regCoordinatorPhone" id="regCoordinatorPhoneLabel">Owner / Coordinator Phone</label>
+                <input type="tel" id="regCoordinatorPhone" name="coordinatorPhone" placeholder="e.g., +91 98422 11223">
+                <small class="field-error" id="err-coordinatorPhone"></small>
               </div>
 
               <div class="form-group form-group-full">
@@ -225,13 +522,13 @@
         </div>
       </section>
 
-      <!-- Directory View -->
+      <!-- Directory View (Separate Apartment & Individual House Records) -->
       <section id="view-directory" class="view" aria-labelledby="directoryHeading" hidden>
         <div class="section-head">
           <div>
-            <h2 id="directoryHeading">Community Directory</h2>
+            <h2 id="directoryHeading">Senjerimalai Community Directory</h2>
             <p class="section-subtitle">
-              Browse all registered community members.
+              Coimbatore &rarr; Senjerimalai &bull; Separate Apartment &amp; Individual House records.
               <span class="count-pill" id="directoryCountPill">0 members</span>
             </p>
           </div>
@@ -245,13 +542,26 @@
           </div>
         </div>
 
+        <!-- Separate Apartment / Individual House Segment Tabs -->
+        <div class="segment-tabs" role="tablist" aria-label="Filter by property type">
+          <button type="button" class="segment-btn is-active" data-prop-filter="ALL" role="tab" aria-selected="true">
+            All Senjerimalai <span class="seg-count" id="segCountAll">0</span>
+          </button>
+          <button type="button" class="segment-btn" data-prop-filter="apartment" role="tab" aria-selected="false">
+            Apartments <span class="seg-count" id="segCountApartment">0</span>
+          </button>
+          <button type="button" class="segment-btn" data-prop-filter="house" role="tab" aria-selected="false">
+            Individual Houses <span class="seg-count" id="segCountHouse">0</span>
+          </button>
+        </div>
+
         <div class="card search-toolbar">
           <div class="search-field">
             <label for="searchInput" class="sr-only">Search community members</label>
             <input
               type="search"
               id="searchInput"
-              placeholder="Search by name, phone, locality, address, role, or skill..."
+              placeholder="Search by name, flat/house no., apartment, phone, role, or skill..."
               autocomplete="off"
             >
           </div>
@@ -260,6 +570,8 @@
             <select id="roleFilter">
               <option value="ALL">All Roles</option>
               <option value="Resident">Resident</option>
+              <option value="Apartment Owner">Apartment Owner</option>
+              <option value="Local Coordinator">Local Coordinator</option>
               <option value="Volunteer">Volunteer</option>
               <option value="Community Lead">Community Lead</option>
               <option value="Emergency Contact">Emergency Contact</option>
@@ -271,8 +583,9 @@
             <label for="groupBySelect" class="sr-only">Group members by</label>
             <select id="groupBySelect">
               <option value="none">No Grouping</option>
+              <option value="propertyType">Group: Apt / House</option>
               <option value="role">Group by Role</option>
-              <option value="locality">Group by Locality</option>
+              <option value="buildingName">Group by Apartment/Street</option>
             </select>
           </div>
           <div class="filter-field">
@@ -280,7 +593,7 @@
             <select id="sortSelect">
               <option value="newest">Newest First</option>
               <option value="name">Name (A–Z)</option>
-              <option value="locality">Locality (A–Z)</option>
+              <option value="unit">Flat / House No.</option>
             </select>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" id="btnClearSearch">Clear</button>
@@ -288,8 +601,8 @@
 
         <div id="directoryEmpty" class="card empty-state">
           <h3>No community members yet</h3>
-          <p>Register your first neighbor to start building the local community directory.</p>
-          <button type="button" class="btn btn-primary btn-sm" data-nav="register">Register First Member</button>
+          <p>Register your first Senjerimalai resident under Apartment or Individual House.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-nav="register">Add First Member</button>
         </div>
 
         <div id="directoryNoResults" class="card empty-state" hidden>
@@ -305,11 +618,11 @@
             <thead>
               <tr>
                 <th>Name</th>
+                <th>Type &amp; Unit</th>
                 <th>Role</th>
                 <th>Phone</th>
-                <th>Email</th>
-                <th>Address &amp; Locality</th>
-                <th>Skills</th>
+                <th>Owner / Coordinator</th>
+                <th>Address</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -318,12 +631,301 @@
         </div>
       </section>
 
-      <!-- Summary View -->
+      <!-- Complaints & Maintenance Tracking View (Steps 6, 7, 8, 10) -->
+      <section id="view-complaints" class="view" aria-labelledby="complaintsHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="complaintsHeading">Report &amp; Track Complaints</h2>
+            <p class="section-subtitle">
+              Report plumbing, electrical, water supply, cleaning, or maintenance issues and track until resolved.
+              <span class="count-pill" id="complaintsCountPill">0 issues</span>
+            </p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnToggleComplaintForm">+ Report New Problem</button>
+        </div>
+
+        <!-- Collapsible Report Problem Form -->
+        <div class="card form-card complaint-form-card" id="complaintFormCard" hidden>
+          <div class="modal-head">
+            <h3>Report a Community Problem</h3>
+            <button type="button" class="icon-close" id="btnCloseComplaintForm" aria-label="Hide complaint form">&times;</button>
+          </div>
+          <div class="location-lock-box">
+            <span class="lock-label">Submitting automatically notifies your Apartment Owner or Local Coordinator</span>
+            <strong>Coimbatore &rarr; Senjerimalai</strong>
+          </div>
+          <form id="complaintForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="cmpCategory">Problem Category <span class="req">*</span></label>
+                <select id="cmpCategory" name="category" required>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Water Supply">Water Supply</option>
+                  <option value="Cleaning">Cleaning</option>
+                  <option value="Maintenance">Maintenance</option>
+                  <option value="Other">Other</option>
+                </select>
+                <small class="field-error" id="cmp-err-category"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="cmpPriority">Priority <span class="req">*</span></label>
+                <select id="cmpPriority" name="priority" required>
+                  <option value="Normal">Normal</option>
+                  <option value="Low">Low</option>
+                  <option value="High">High</option>
+                  <option value="Urgent">Urgent</option>
+                </select>
+                <small class="field-error" id="cmp-err-priority"></small>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="cmpTitle">Problem Summary <span class="req">*</span></label>
+                <input type="text" id="cmpTitle" name="title" placeholder="e.g., Water pipe leakage near kitchen sink" required>
+                <small class="field-error" id="cmp-err-title"></small>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="cmpDescription">Detailed Description <span class="req">*</span></label>
+                <textarea id="cmpDescription" name="description" rows="3" placeholder="Describe the issue, exact spot, and best time for a technician to visit" required></textarea>
+                <small class="field-error" id="cmp-err-description"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="cmpPropertyType">Property Type <span class="req">*</span></label>
+                <select id="cmpPropertyType" name="propertyType" required>
+                  <option value="apartment">Apartment</option>
+                  <option value="house">Individual House</option>
+                </select>
+                <small class="field-error" id="cmp-err-propertyType"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="cmpUnitNumber">Flat / House No.</label>
+                <input type="text" id="cmpUnitNumber" name="unitNumber" placeholder="e.g., A-204 or Door 12/4">
+                <small class="field-error" id="cmp-err-unitNumber"></small>
+              </div>
+
+              <div class="form-group form-group-full">
+                <label for="cmpAddress">Building / Street Address <span class="req">*</span></label>
+                <input type="text" id="cmpAddress" name="address" placeholder="e.g., Lotus Residency, Senjerimalai" required>
+                <small class="field-error" id="cmp-err-address"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="cmpCoordinatorName">Notify Owner / Coordinator</label>
+                <input type="text" id="cmpCoordinatorName" name="coordinatorName" placeholder="e.g., Apartment Owner or Coordinator name">
+                <small class="field-error" id="cmp-err-coordinatorName"></small>
+              </div>
+
+              <div class="form-group">
+                <label for="cmpCoordinatorPhone">Owner / Coordinator Phone</label>
+                <input type="tel" id="cmpCoordinatorPhone" name="coordinatorPhone" placeholder="e.g., +91 98422 11223">
+                <small class="field-error" id="cmp-err-coordinatorPhone"></small>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Submit &amp; Notify Owner</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelComplaintForm">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Complaint Filters -->
+        <div class="segment-tabs" role="tablist" aria-label="Filter complaints by property type">
+          <button type="button" class="segment-btn is-active" data-cmp-prop="ALL">
+            All Issues <span class="seg-count" id="cmpCountAll">0</span>
+          </button>
+          <button type="button" class="segment-btn" data-cmp-prop="apartment">
+            Apartments <span class="seg-count" id="cmpCountApartment">0</span>
+          </button>
+          <button type="button" class="segment-btn" data-cmp-prop="house">
+            Individual Houses <span class="seg-count" id="cmpCountHouse">0</span>
+          </button>
+        </div>
+
+        <div class="card search-toolbar complaints-toolbar">
+          <div class="search-field">
+            <label for="cmpSearchInput" class="sr-only">Search complaints</label>
+            <input type="search" id="cmpSearchInput" placeholder="Search ticket ID, issue, flat/house, or provider...">
+          </div>
+          <div class="filter-field">
+            <label for="cmpCategoryFilter" class="sr-only">Filter by category</label>
+            <select id="cmpCategoryFilter">
+              <option value="ALL">All Categories</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Water Supply">Water Supply</option>
+              <option value="Cleaning">Cleaning</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="filter-field">
+            <label for="cmpStatusFilter" class="sr-only">Filter by status</label>
+            <select id="cmpStatusFilter">
+              <option value="OPEN">Open Issues</option>
+              <option value="ALL">All Statuses</option>
+              <option value="Reported">Reported</option>
+              <option value="Owner Notified">Owner Notified</option>
+              <option value="Provider Contacted">Provider Contacted</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnClearComplaintFilters">Reset</button>
+        </div>
+
+        <div id="complaintsEmpty" class="card empty-state">
+          <h3>No complaints reported yet</h3>
+          <p>Tap <strong>+ Report New Problem</strong> to report plumbing, electrical, water supply, cleaning, or maintenance issues.</p>
+          <button type="button" class="btn btn-primary btn-sm" id="btnEmptyReportComplaint">Report First Problem</button>
+        </div>
+
+        <div id="complaintsList" class="complaints-list" hidden></div>
+      </section>
+
+      <!-- Direct Contacts, Service Providers & Emergency 112 (Steps 8, 9, 11) -->
+      <section id="view-contacts" class="view" aria-labelledby="contactsHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="contactsHeading">Contacts, Service Providers &amp; Emergency</h2>
+            <p class="section-subtitle">One-tap direct calling for emergency services (112), owners, coordinators, plumbers &amp; electricians.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnAddProvider">+ Add Service Provider</button>
+        </div>
+
+        <!-- Emergency Assistance 112 Panel -->
+        <article class="card emergency-panel">
+          <div class="emergency-head">
+            <div>
+              <span class="emergency-pill">24&times;7 Emergency Assistance</span>
+              <h3>Senjerimalai, Coimbatore Emergency Numbers</h3>
+              <p>Tap any number below to open your phone dialer immediately.</p>
+            </div>
+            <a href="tel:112" class="btn btn-danger btn-lg">Call 112 Now</a>
+          </div>
+          <div id="emergencyGrid" class="emergency-grid"></div>
+        </article>
+
+        <!-- Apartment Owners & Local Coordinators -->
+        <article class="card section-card">
+          <div class="card-head-inline">
+            <div>
+              <h3 class="card-title">Apartment Owners &amp; Local Coordinators</h3>
+              <p class="section-subtitle">Synced automatically from registered Senjerimalai community records.</p>
+            </div>
+          </div>
+          <div id="ownersContactsList" class="contacts-grid">
+            <p class="placeholder-note">No owners or coordinators registered yet. Add one in Register or Directory.</p>
+          </div>
+        </article>
+
+        <!-- Local Service Providers -->
+        <article class="card section-card">
+          <div class="card-head-inline">
+            <div>
+              <h3 class="card-title">Local Service Providers</h3>
+              <p class="section-subtitle">Plumbers, electricians, water supply, cleaning &amp; maintenance technicians (editable sample entries included).</p>
+            </div>
+            <select id="providerCategoryFilter" class="inline-select" aria-label="Filter service providers by category">
+              <option value="ALL">All Categories</option>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Water Supply">Water Supply</option>
+              <option value="Cleaning">Cleaning</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div id="providersList" class="contacts-grid"></div>
+        </article>
+      </section>
+
+      <!-- Announcements & Notifications View (Step 11) -->
+      <section id="view-alerts" class="view" aria-labelledby="alertsHeading" hidden>
+        <div class="section-head">
+          <div>
+            <h2 id="alertsHeading">Announcements &amp; Notifications</h2>
+            <p class="section-subtitle">Community broadcasts and real-time complaint status updates for Senjerimalai.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="btnToggleAnnouncementForm">+ Post Announcement</button>
+        </div>
+
+        <div class="card form-card" id="announcementFormCard" hidden>
+          <div class="modal-head">
+            <h3>Post Community Announcement</h3>
+            <button type="button" class="icon-close" id="btnCloseAnnouncementForm" aria-label="Close announcement form">&times;</button>
+          </div>
+          <form id="announcementForm" novalidate>
+            <div class="form-grid">
+              <div class="form-group form-group-full">
+                <label for="annTitle">Title <span class="req">*</span></label>
+                <input type="text" id="annTitle" name="title" placeholder="e.g., Power shutdown maintenance tomorrow 10 AM" required>
+                <small class="field-error" id="ann-err-title"></small>
+              </div>
+              <div class="form-group">
+                <label for="annAudience">Audience</label>
+                <select id="annAudience" name="audience">
+                  <option value="all">All Senjerimalai</option>
+                  <option value="apartment">Apartments Only</option>
+                  <option value="house">Individual Houses Only</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="annPriority">Priority</label>
+                <select id="annPriority" name="priority">
+                  <option value="Info">Info</option>
+                  <option value="Important">Important</option>
+                  <option value="Urgent">Urgent</option>
+                </select>
+              </div>
+              <div class="form-group form-group-full">
+                <label for="annBody">Message <span class="req">*</span></label>
+                <textarea id="annBody" name="body" rows="3" placeholder="Share date, timing, and helpful contact details for residents." required></textarea>
+                <small class="field-error" id="ann-err-body"></small>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Publish Announcement</button>
+              <button type="button" class="btn btn-secondary" id="btnCancelAnnouncementForm">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="dashboard-split alerts-split">
+          <article class="card">
+            <div class="card-head-inline">
+              <h3 class="card-title">Community Announcements</h3>
+              <select id="annAudienceFilter" class="inline-select" aria-label="Filter announcements">
+                <option value="all">All</option>
+                <option value="apartment">Apartments</option>
+                <option value="house">Individual Houses</option>
+              </select>
+            </div>
+            <div id="announcementsList" class="alerts-list"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-head-inline">
+              <h3 class="card-title">Activity Notifications</h3>
+              <div class="card-actions">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnMarkAllRead">Mark All Read</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnClearReadNotes">Clear Read</button>
+              </div>
+            </div>
+            <div id="notificationsList" class="alerts-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Summary View (Preserved Step 11 + Step 15) -->
       <section id="view-summary" class="view" aria-labelledby="summaryHeading" hidden>
         <div class="section-head">
           <div>
             <h2 id="summaryHeading">Application Outcome &amp; Summary</h2>
-            <p class="section-subtitle">Live status, breakdown, and practical outcome of your Connecta community directory.</p>
+            <p class="section-subtitle">Live status, property split, issue resolution rate, and data backup for Senjerimalai.</p>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" data-nav="directory">Browse Directory</button>
         </div>
@@ -337,16 +939,28 @@
           <article class="card stat-card accent-teal">
             <span class="stat-label">Profile Completeness</span>
             <strong class="stat-value" id="summaryCompleteness">0%</strong>
-            <p class="stat-meta">Average share of profiles with email &amp; skills filled.</p>
+            <p class="stat-meta">Average share of profiles with optional details filled.</p>
           </article>
           <article class="card stat-card accent-violet">
             <span class="stat-label">Top Community Role</span>
             <strong class="stat-value" id="summaryTopRole">—</strong>
             <p class="stat-meta" id="summaryTopRoleMeta">Add members to see role distribution.</p>
           </article>
+          <article class="card stat-card accent-emerald">
+            <span class="stat-label">Issue Resolution Rate</span>
+            <strong class="stat-value" id="summaryResolutionRate">0%</strong>
+            <p class="stat-meta" id="summaryResolutionMeta">No complaints submitted yet.</p>
+          </article>
         </div>
 
         <div class="dashboard-split">
+          <article class="card">
+            <h3 class="card-title">Apartments vs Individual Houses</h3>
+            <p class="section-subtitle">Separate record counts under Senjerimalai, Coimbatore.</p>
+            <div id="summaryPropertyBars" class="bar-list">
+              <p class="placeholder-note">No records yet.</p>
+            </div>
+          </article>
           <article class="card">
             <h3 class="card-title">Members by Role</h3>
             <p class="section-subtitle">Live distribution across community roles.</p>
@@ -354,9 +968,19 @@
               <p class="placeholder-note">No records yet.</p>
             </div>
           </article>
+        </div>
+
+        <div class="dashboard-split summary-sub-split">
           <article class="card">
-            <h3 class="card-title">Members by Locality</h3>
-            <p class="section-subtitle">Coverage across local wards and neighborhoods.</p>
+            <h3 class="card-title">Complaints by Category</h3>
+            <p class="section-subtitle">Plumbing, electrical, water supply, cleaning &amp; maintenance.</p>
+            <div id="summaryComplaintBars" class="bar-list">
+              <p class="placeholder-note">No complaints yet.</p>
+            </div>
+          </article>
+          <article class="card">
+            <h3 class="card-title">Members by Building / Street</h3>
+            <p class="section-subtitle">Apartment complexes and streets represented in Senjerimalai.</p>
             <div id="summaryLocalityBars" class="bar-list">
               <p class="placeholder-note">No records yet.</p>
             </div>
@@ -371,6 +995,7 @@
             </div>
             <div class="card-actions">
               <button type="button" class="btn btn-primary btn-sm" id="btnExportBackup">Export JSON Backup</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnCopyBackup">Copy JSON</button>
               <label class="btn btn-secondary btn-sm file-btn" for="importBackupInput">Import Backup</label>
               <input type="file" id="importBackupInput" accept="application/json,.json" hidden>
             </div>
@@ -381,16 +1006,16 @@
           <h3 class="card-title">Application Outcome &amp; Use</h3>
           <div class="outcome-grid">
             <div class="outcome-item">
-              <strong>Centralized Directory</strong>
-              <p>Keeps neighbor names, phone numbers, addresses, and local roles neatly organized in one offline-ready place.</p>
+              <strong>Unified Senjerimalai Community</strong>
+              <p>Fixed Coimbatore &rarr; Senjerimalai community with cleanly separated Apartment and Individual House records.</p>
             </div>
             <div class="outcome-item">
-              <strong>Fast Community Coordination</strong>
-              <p>Helps residents quickly locate volunteers, community leads, emergency contacts, and helpful local skills.</p>
+              <strong>Issue-to-Resolution Workflow</strong>
+              <p>Residents report problems, owners/coordinators get notified, local providers are assigned, and status is tracked until resolved.</p>
             </div>
             <div class="outcome-item">
-              <strong>Accurate Record Keeping</strong>
-              <p>Validation, duplicate checks, edit history timestamps, and delete confirmations keep records reliable.</p>
+              <strong>Direct Calling &amp; Safety</strong>
+              <p>One-tap calling for owners, plumbers, electricians, and Emergency 112 plus real-time community announcements and alerts.</p>
             </div>
           </div>
         </article>
@@ -400,17 +1025,18 @@
     <!-- Footer -->
     <footer class="site-footer">
       <div class="container footer-inner">
-        <span><strong>Connecta</strong> – Local Community Directory Management</span>
-        <span class="footer-meta">Clean, offline-ready local community app</span>
+        <span><strong>Connecta</strong> – Coimbatore &rarr; Senjerimalai Local Community</span>
+        <span class="footer-meta">Offline-ready directory, issue tracker &amp; emergency 112 access</span>
       </div>
     </footer>
 
     <!-- Mobile Bottom Navigation -->
-    <nav class="bottom-nav" aria-label="Mobile quick navigation">
-      <button type="button" class="bottom-nav-btn is-active" data-nav="dashboard">Dashboard</button>
-      <button type="button" class="bottom-nav-btn" data-nav="register">Register</button>
+    <nav class="bottom-nav" id="bottomNav" aria-label="Mobile quick navigation" hidden>
+      <button type="button" class="bottom-nav-btn is-active" data-nav="dashboard">Home</button>
       <button type="button" class="bottom-nav-btn" data-nav="directory">Directory</button>
-      <button type="button" class="bottom-nav-btn" data-nav="summary">Summary</button>
+      <button type="button" class="bottom-nav-btn" data-nav="complaints">Issues</button>
+      <button type="button" class="bottom-nav-btn" data-nav="contacts">Call</button>
+      <button type="button" class="bottom-nav-btn" data-nav="alerts">Alerts</button>
     </nav>
   </div>
 
@@ -424,6 +1050,28 @@
       <form id="editForm" novalidate>
         <input type="hidden" id="editId" name="id">
         <div class="form-grid">
+          <div class="form-group">
+            <label for="editPropertyType">Property Type <span class="req">*</span></label>
+            <select id="editPropertyType" name="propertyType" required>
+              <option value="apartment">Apartment</option>
+              <option value="house">Individual House</option>
+            </select>
+            <small class="field-error" id="edit-err-propertyType"></small>
+          </div>
+          <div class="form-group">
+            <label for="editRole">Community Role <span class="req">*</span></label>
+            <select id="editRole" name="role" required>
+              <option value="Resident">Resident</option>
+              <option value="Apartment Owner">Apartment Owner</option>
+              <option value="Local Coordinator">Local Coordinator</option>
+              <option value="Volunteer">Volunteer</option>
+              <option value="Community Lead">Community Lead</option>
+              <option value="Emergency Contact">Emergency Contact</option>
+              <option value="Local Business">Local Business</option>
+              <option value="Senior Citizen">Senior Citizen</option>
+            </select>
+            <small class="field-error" id="edit-err-role"></small>
+          </div>
           <div class="form-group">
             <label for="editFullName">Full Name <span class="req">*</span></label>
             <input type="text" id="editFullName" name="fullName" required>
@@ -440,28 +1088,36 @@
             <small class="field-error" id="edit-err-email"></small>
           </div>
           <div class="form-group">
-            <label for="editRole">Community Role <span class="req">*</span></label>
-            <select id="editRole" name="role" required>
-              <option value="Resident">Resident</option>
-              <option value="Volunteer">Volunteer</option>
-              <option value="Community Lead">Community Lead</option>
-              <option value="Emergency Contact">Emergency Contact</option>
-              <option value="Local Business">Local Business</option>
-              <option value="Senior Citizen">Senior Citizen</option>
-            </select>
-            <small class="field-error" id="edit-err-role"></small>
+            <label for="editBuildingName">Apartment / Street Name</label>
+            <input type="text" id="editBuildingName" name="buildingName">
+            <small class="field-error" id="edit-err-buildingName"></small>
+          </div>
+          <div class="form-group">
+            <label for="editUnitNumber">Flat / House No.</label>
+            <input type="text" id="editUnitNumber" name="unitNumber">
+            <small class="field-error" id="edit-err-unitNumber"></small>
+          </div>
+          <div class="form-group">
+            <label for="editLocality">Community (Fixed)</label>
+            <input type="text" id="editLocality" name="locality" value="Senjerimalai" readonly class="readonly-input">
+            <small class="field-error" id="edit-err-locality"></small>
           </div>
           <div class="form-group form-group-full">
-            <label for="editAddress">Street Address / House No. <span class="req">*</span></label>
+            <label for="editAddress">Full Address / Landmark <span class="req">*</span></label>
             <input type="text" id="editAddress" name="address" required>
             <small class="field-error" id="edit-err-address"></small>
           </div>
           <div class="form-group">
-            <label for="editLocality">Locality / Ward <span class="req">*</span></label>
-            <input type="text" id="editLocality" name="locality" required>
-            <small class="field-error" id="edit-err-locality"></small>
+            <label for="editCoordinatorName">Owner / Coordinator Name</label>
+            <input type="text" id="editCoordinatorName" name="coordinatorName">
+            <small class="field-error" id="edit-err-coordinatorName"></small>
           </div>
           <div class="form-group">
+            <label for="editCoordinatorPhone">Owner / Coordinator Phone</label>
+            <input type="tel" id="editCoordinatorPhone" name="coordinatorPhone">
+            <small class="field-error" id="edit-err-coordinatorPhone"></small>
+          </div>
+          <div class="form-group form-group-full">
             <label for="editSkills">Skills / Services</label>
             <input type="text" id="editSkills" name="skills">
             <small class="field-error" id="edit-err-skills"></small>
@@ -480,20 +1136,116 @@
     </div>
   </div>
 
-  <!-- Delete Confirmation Modal -->
+  <!-- Update Complaint / Assign Provider Modal -->
+  <div id="complaintUpdateModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="cmpUpdateModalTitle" hidden>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="cmpUpdateModalTitle">Manage Complaint</h3>
+        <button type="button" class="icon-close" id="btnCloseCmpUpdateModal" aria-label="Close complaint modal">&times;</button>
+      </div>
+      <p class="modal-sub" id="cmpUpdateSubtitle"></p>
+      <form id="complaintUpdateForm" novalidate>
+        <input type="hidden" id="cmpUpdateId" name="id">
+        <div class="form-stack">
+          <div class="form-group">
+            <label for="cmpAssignProvider">Assign Local Service Provider</label>
+            <select id="cmpAssignProvider" name="providerId"></select>
+            <small class="field-hint">Owner/coordinator can contact and assign the right plumber, electrician, or technician.</small>
+          </div>
+          <div class="form-group">
+            <label for="cmpUpdateStatus">Complaint Status</label>
+            <select id="cmpUpdateStatus" name="status">
+              <option value="Reported">Reported</option>
+              <option value="Owner Notified">Owner Notified</option>
+              <option value="Provider Contacted">Provider Contacted</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cmpUpdateNote">Update / Resolution Note</label>
+            <textarea id="cmpUpdateNote" name="note" rows="3" placeholder="e.g., Plumber scheduled for 4 PM, leak sealed and verified."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Update</button>
+          <button type="button" class="btn btn-secondary" id="btnCancelCmpUpdate">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Service Provider Modal -->
+  <div id="providerModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="providerModalTitle" hidden>
+    <div class="modal-dialog card">
+      <div class="modal-head">
+        <h3 id="providerModalTitle">Add Service Provider</h3>
+        <button type="button" class="icon-close" id="btnCloseProviderModal" aria-label="Close provider dialog">&times;</button>
+      </div>
+      <form id="providerForm" novalidate>
+        <input type="hidden" id="provId" name="id">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="provName">Service / Business Name <span class="req">*</span></label>
+            <input type="text" id="provName" name="name" placeholder="e.g., Murugan Plumbing" required>
+            <small class="field-error" id="prov-err-name"></small>
+          </div>
+          <div class="form-group">
+            <label for="provCategory">Category <span class="req">*</span></label>
+            <select id="provCategory" name="category" required>
+              <option value="Plumbing">Plumbing</option>
+              <option value="Electrical">Electrical</option>
+              <option value="Water Supply">Water Supply</option>
+              <option value="Cleaning">Cleaning</option>
+              <option value="Maintenance">Maintenance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="provContactPerson">Contact Person <span class="req">*</span></label>
+            <input type="text" id="provContactPerson" name="contactPerson" placeholder="e.g., Senthil Kumar" required>
+            <small class="field-error" id="prov-err-contactPerson"></small>
+          </div>
+          <div class="form-group">
+            <label for="provPhone">Phone Number <span class="req">*</span></label>
+            <input type="tel" id="provPhone" name="phone" placeholder="e.g., +91 98422 00101" required>
+            <small class="field-error" id="prov-err-phone"></small>
+          </div>
+          <div class="form-group">
+            <label for="provAvailability">Availability</label>
+            <input type="text" id="provAvailability" name="availability" placeholder="e.g., 7 AM – 9 PM">
+          </div>
+          <div class="form-group">
+            <label for="provArea">Service Area</label>
+            <input type="text" id="provArea" name="area" value="Senjerimalai, Coimbatore">
+          </div>
+          <div class="form-group form-group-full">
+            <label for="provNotes">Notes</label>
+            <textarea id="provNotes" name="notes" rows="2" placeholder="Optional service details or call instructions"></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save Provider</button>
+          <button type="button" class="btn btn-secondary" id="btnCancelProvider">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shared Delete Confirmation Modal -->
   <div id="deleteModal" class="modal-backdrop" role="alertdialog" aria-modal="true" aria-labelledby="deleteModalTitle" hidden>
     <div class="modal-dialog modal-dialog-sm card">
       <div class="modal-head">
-        <h3 id="deleteModalTitle">Confirm Member Removal</h3>
+        <h3 id="deleteModalTitle">Confirm Removal</h3>
         <button type="button" class="icon-close" id="btnCloseDeleteModal" aria-label="Close confirmation dialog">&times;</button>
       </div>
       <p class="delete-copy">
-        Are you sure you want to permanently remove <strong id="deleteMemberName">this member</strong> from the community directory?
+        Are you sure you want to permanently remove <strong id="deleteMemberName">this record</strong>?
       </p>
       <p class="delete-warning">This action cannot be undone.</p>
       <div class="form-actions">
         <button type="button" class="btn btn-secondary" id="btnCancelDelete">Cancel</button>
-        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete Member</button>
+        <button type="button" class="btn btn-danger" id="btnConfirmDelete">Delete</button>
       </div>
     </div>
   </div>

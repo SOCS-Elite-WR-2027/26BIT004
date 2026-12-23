@@ -74,6 +74,8 @@ def run() -> int:
 
     # 5. Core feature markers
     for fn in [
+        "DEFAULT_DISTRICT",
+        "DEFAULT_COMMUNITY",
         "loadMembers",
         "saveMembers",
         "addMember",
@@ -81,28 +83,57 @@ def run() -> int:
         "updateMember",
         "deleteMember",
         "findDuplicateMember",
+        "registerResidentAccount",
+        "loginResident",
+        "logoutResident",
+        "getCurrentResident",
+        "addComplaint",
+        "notifyComplaintOwner",
+        "assignComplaintProvider",
+        "updateComplaintStatus",
+        "deleteComplaint",
+        "loadProviders",
+        "addProvider",
+        "updateProvider",
+        "deleteProvider",
+        "loadAnnouncements",
+        "addAnnouncement",
+        "pushNotification",
+        "markNotificationRead",
         "exportMembersJson",
         "importMembersJson",
         "getStorageInfo",
     ]:
         assert fn in STORAGE_JS, f"Missing storage function: {fn}"
-    print("[PASS] All CRUD, duplicate-check, and backup functions present in js/storage.js")
+    print("[PASS] All CRUD, auth, complaints, providers, alerts, and backup functions present in js/storage.js")
 
     for fn in [
         "validateMemberInput",
         "renderDirectory",
         "renderDashboard",
         "renderSummary",
+        "renderComplaints",
+        "renderContacts",
+        "renderAlerts",
         "openEditModal",
         "openDeleteModal",
-        "bindSearch",
+        "openComplaintUpdateModal",
+        "openProviderModal",
+        "bindAuth",
         "bindBackupControls",
         "maskPhone",
         "maskEmail",
         "escapeHtml",
+        "sanitizeTelHref",
     ]:
         assert fn in APP_JS, f"Missing app function: {fn}"
-    print("[PASS] All UI, CRUD, search, summary, validation, and privacy functions present in js/app.js")
+    print("[PASS] All UI, auth, directory, complaints, contacts, alerts, privacy, and dialer functions present in js/app.js")
+
+    # 5b. Senjerimalai workflow markers
+    assert "Coimbatore" in INDEX_HTML and "Senjerimalai" in INDEX_HTML, "Missing Coimbatore -> Senjerimalai default location"
+    assert "tel:112" in INDEX_HTML, "Missing direct Emergency 112 tel: link"
+    assert "Apartment" in INDEX_HTML and "Individual House" in INDEX_HTML, "Missing Apartment / Individual House options"
+    print("[PASS] Senjerimalai default location, Apartment/House split, and Emergency 112 tel: link verified")
 
     # 6. Security checks
     assert parser.has_csp, "Missing Content-Security-Policy meta tag in index.html"

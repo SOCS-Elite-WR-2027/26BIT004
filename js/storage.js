@@ -1,8 +1,134 @@
 (() => {
   "use strict";
 
+  const DEFAULT_DISTRICT = "Coimbatore";
+  const DEFAULT_COMMUNITY = "Senjerimalai";
+  const DEFAULT_LOCATION_LABEL = `${DEFAULT_DISTRICT} → ${DEFAULT_COMMUNITY}`;
+
   const STORAGE_KEY = "connecta_members_v1";
   const BACKUP_KEY = "connecta_members_v1_backup";
+  const ACCOUNTS_KEY = "connecta_accounts_v1";
+  const SESSION_KEY = "connecta_session_v1";
+  const COMPLAINTS_KEY = "connecta_complaints_v1";
+  const PROVIDERS_KEY = "connecta_providers_v1";
+  const ANNOUNCEMENTS_KEY = "connecta_announcements_v1";
+  const NOTIFICATIONS_KEY = "connecta_notifications_v1";
+
+  const COMPLAINT_CATEGORIES = [
+    "Plumbing",
+    "Electrical",
+    "Water Supply",
+    "Cleaning",
+    "Maintenance",
+    "Other"
+  ];
+
+  const COMPLAINT_PRIORITIES = ["Low", "Normal", "High", "Urgent"];
+
+  const COMPLAINT_STATUSES = [
+    "Reported",
+    "Owner Notified",
+    "Provider Contacted",
+    "In Progress",
+    "Resolved"
+  ];
+
+  const EMERGENCY_NUMBERS = [
+    { id: "emg-112", name: "National Emergency", phone: "112", desc: "All-in-one Police, Fire & Ambulance", primary: true },
+    { id: "emg-100", name: "Police Control Room", phone: "100", desc: "Law enforcement & urgent safety" },
+    { id: "emg-101", name: "Fire & Rescue", phone: "101", desc: "Fire, gas leak & rescue" },
+    { id: "emg-108", name: "Ambulance", phone: "108", desc: "Medical emergency response" },
+    { id: "emg-181", name: "Women Helpline", phone: "181", desc: "24x7 women safety assistance" },
+    { id: "emg-1098", name: "Childline", phone: "1098", desc: "Emergency support for children" }
+  ];
+
+  const DEFAULT_PROVIDERS = [
+    {
+      id: "prov-plumb-1",
+      name: "Senjerimalai Plumbing Works",
+      category: "Plumbing",
+      contactPerson: "Senthil Kumar",
+      phone: "+91 98422 00101",
+      availability: "7:00 AM – 9:00 PM",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — edit with your trusted plumber number.",
+      isSample: true
+    },
+    {
+      id: "prov-elec-1",
+      name: "Sri Murugan Electricals",
+      category: "Electrical",
+      contactPerson: "Karthikeyan R",
+      phone: "+91 98422 00102",
+      availability: "24/7 Emergency Support",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — edit with your trusted electrician number.",
+      isSample: true
+    },
+    {
+      id: "prov-water-1",
+      name: "Senjerimalai Water Supply Desk",
+      category: "Water Supply",
+      contactPerson: "Manikandan S",
+      phone: "+91 98422 00103",
+      availability: "6:00 AM – 8:00 PM",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — update with borewell/tanker operator number.",
+      isSample: true
+    },
+    {
+      id: "prov-clean-1",
+      name: "CleanCare Senjerimalai",
+      category: "Cleaning",
+      contactPerson: "Lakshmi P",
+      phone: "+91 98422 00104",
+      availability: "7:00 AM – 6:00 PM",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — update with apartment/street housekeeping number.",
+      isSample: true
+    },
+    {
+      id: "prov-maint-1",
+      name: "GreenHill Maintenance Team",
+      category: "Maintenance",
+      contactPerson: "Prakash M",
+      phone: "+91 98422 00105",
+      availability: "8:00 AM – 8:00 PM",
+      area: "Senjerimalai, Coimbatore",
+      notes: "Sample local contact — carpentry, gate, pump & general repairs.",
+      isSample: true
+    }
+  ];
+
+  const DEFAULT_ANNOUNCEMENTS = [
+    {
+      id: "ann-welcome-1",
+      title: "Welcome to Connecta – Senjerimalai",
+      body: "Use Connecta to manage Apartment and Individual House records under Coimbatore → Senjerimalai, report maintenance issues, notify owners or coordinators, and call local service providers directly.",
+      audience: "all",
+      priority: "Info",
+      author: "Senjerimalai Coordinator",
+      createdAt: "2026-12-23T06:00:00.000Z"
+    },
+    {
+      id: "ann-water-2",
+      title: "Scheduled Water Tank Cleaning Reminder",
+      body: "Apartment residents are requested to store drinking water before morning maintenance checks. Contact your apartment owner or the Water Supply Desk for urgent assistance.",
+      audience: "apartment",
+      priority: "Important",
+      author: "Apartment Association",
+      createdAt: "2026-12-23T07:00:00.000Z"
+    },
+    {
+      id: "ann-emergency-3",
+      title: "Emergency Helpline 112 Available 24×7",
+      body: "For medical, fire, or police emergencies anywhere in Senjerimalai, Coimbatore, open the Contacts tab or tap the SOS 112 button in the header to dial 112 immediately.",
+      audience: "all",
+      priority: "Urgent",
+      author: "Community Safety Desk",
+      createdAt: "2026-12-23T08:00:00.000Z"
+    }
+  ];
 
   function isStorageAvailable() {
     try {
@@ -15,24 +141,156 @@
     }
   }
 
+  function generateId(prefix = "id") {
+    if (window.crypto && typeof window.crypto.randomUUID === "function") {
+      return window.crypto.randomUUID();
+    }
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function normalizeText(value) {
+    return String(value || "").trim().replace(/\s+/g, " ");
+  }
+
+  function normalizePhoneDigits(phone) {
+    return String(phone || "").replace(/\D/g, "");
+  }
+
+  function normalizePropertyType(value) {
+    const clean = String(value || "").trim().toLowerCase();
+    return clean === "house" || clean === "individual house" ? "house" : "apartment";
+  }
+
+  function readJsonArray(key) {
+    if (!isStorageAvailable()) return [];
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function writeJsonArray(key, list) {
+    if (!isStorageAvailable()) {
+      throw new Error("Local storage is unavailable on this device or browser.");
+    }
+    window.localStorage.setItem(key, JSON.stringify(list));
+  }
+
+  /* Compact pure-JS SHA-256 for synchronous password hashing offline */
+  function sha256Hex(input) {
+    function rightRotate(value, amount) {
+      return (value >>> amount) | (value << (32 - amount));
+    }
+    const maxWord = Math.pow(2, 32);
+    const words = [];
+    const utf8 = unescape(encodeURIComponent(String(input)));
+    const asciiBitLength = utf8.length * 8;
+    const hash = [
+      0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+      0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+    ];
+    const k = [
+      0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+      0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+      0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+      0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+      0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+      0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+      0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+      0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+    ];
+
+    let padded = utf8 + "\x80";
+    while (padded.length % 64 !== 56) padded += "\x00";
+    for (let i = 0; i < padded.length; i++) {
+      words[i >> 2] |= padded.charCodeAt(i) << (((3 - i) % 4) * 8);
+    }
+    words[words.length] = (asciiBitLength / maxWord) | 0;
+    words[words.length] = asciiBitLength;
+
+    for (let j = 0; j < words.length;) {
+      const w = words.slice(j, (j += 16));
+      const oldHash = hash.slice(0);
+      for (let i = 0; i < 64; i++) {
+        if (i >= 16) {
+          const w15 = w[i - 15];
+          const w2 = w[i - 2];
+          const s0 = rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3);
+          const s1 = rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+        }
+        const a = hash[0];
+        const e = hash[4];
+        const temp1 =
+          (hash[7] +
+            (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
+            ((e & hash[5]) ^ (~e & hash[6])) +
+            k[i] +
+            w[i]) |
+          0;
+        const temp2 =
+          ((rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
+            ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]))) |
+          0;
+        hash.unshift((temp1 + temp2) | 0);
+        hash[4] = (hash[4] + temp1) | 0;
+        hash.pop();
+      }
+      for (let i = 0; i < 8; i++) {
+        hash[i] = (hash[i] + oldHash[i]) | 0;
+      }
+    }
+    return hash.map((v) => (v >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+
+  function hashPassword(password, salt) {
+    return sha256Hex(`${salt}::connecta_senjerimalai::${String(password || "")}`);
+  }
+
+  /* ---------------- Community Members (Apartment & Individual House) ---------------- */
+  function formatMemberRecord(data) {
+    const propertyType = normalizePropertyType(data.propertyType);
+    const unitNumber = normalizeText(data.unitNumber);
+    const buildingName = normalizeText(data.buildingName);
+    const address = normalizeText(data.address);
+    const coordinatorName = normalizeText(data.coordinatorName);
+    const coordinatorPhone = normalizeText(data.coordinatorPhone);
+    const locality = normalizeText(data.locality) || DEFAULT_COMMUNITY;
+
+    return {
+      fullName: normalizeText(data.fullName),
+      phone: normalizeText(data.phone),
+      email: normalizeText(data.email).toLowerCase(),
+      district: DEFAULT_DISTRICT,
+      community: DEFAULT_COMMUNITY,
+      propertyType,
+      unitNumber,
+      buildingName,
+      address,
+      locality,
+      coordinatorName,
+      coordinatorPhone,
+      role: normalizeText(data.role) || "Resident",
+      skills: normalizeText(data.skills),
+      notes: normalizeText(data.notes)
+    };
+  }
+
   function sanitizeRecordShape(item) {
     if (!item || typeof item !== "object") return null;
     const formatted = formatMemberRecord(item);
     if (!formatted.fullName || !formatted.phone) return null;
     const now = new Date().toISOString();
     return {
-      id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : generateId(),
+      id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : generateId("mem"),
       ...formatted,
       createdAt: typeof item.createdAt === "string" ? item.createdAt : now,
       updatedAt: typeof item.updatedAt === "string" ? item.updatedAt : now
     };
-  }
-
-  function generateId() {
-    if (window.crypto && typeof window.crypto.randomUUID === "function") {
-      return window.crypto.randomUUID();
-    }
-    return `mem_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   }
 
   function loadMembers() {
@@ -45,7 +303,6 @@
           return parsed.map(sanitizeRecordShape).filter(Boolean);
         }
       }
-      // Attempt automatic recovery from backup if primary key is missing/corrupt
       const backupRaw = window.localStorage.getItem(BACKUP_KEY);
       if (backupRaw) {
         const backupParsed = JSON.parse(backupRaw);
@@ -73,90 +330,11 @@
     window.localStorage.setItem(STORAGE_KEY, serialized);
   }
 
-  function exportMembersJson() {
-    return JSON.stringify(
-      {
-        app: "Connecta – Local Community",
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        members: loadMembers()
-      },
-      null,
-      2
-    );
-  }
-
-  function importMembersJson(rawJson) {
-    if (typeof rawJson !== "string" || rawJson.length > 2 * 1024 * 1024) {
-      throw new Error("Backup file is too large (maximum 2 MB).");
-    }
-    const parsed = JSON.parse(rawJson);
-    const incomingList = Array.isArray(parsed)
-      ? parsed
-      : Array.isArray(parsed?.members)
-        ? parsed.members
-        : null;
-    if (!incomingList) {
-      throw new Error("Invalid backup file format. Expected a Connecta JSON export.");
-    }
-    if (incomingList.length > 5000) {
-      throw new Error("Backup contains too many records (maximum 5,000 per import).");
-    }
-
-    const existing = loadMembers();
-    const seenPhones = new Set(existing.map((m) => normalizePhoneDigits(m.phone)));
-    let added = 0;
-
-    incomingList.forEach((rawItem) => {
-      const clean = sanitizeRecordShape(rawItem);
-      if (!clean) return;
-      const digits = normalizePhoneDigits(clean.phone);
-      if (digits && seenPhones.has(digits)) return;
-      existing.push(clean);
-      if (digits) seenPhones.add(digits);
-      added += 1;
-    });
-
-    saveMembers(existing);
-    return { added, total: existing.length };
-  }
-
-  function getStorageInfo() {
-    const available = isStorageAvailable();
-    const members = available ? loadMembers() : [];
-    const raw = available ? window.localStorage.getItem(STORAGE_KEY) || "" : "";
-    return {
-      available,
-      recordCount: members.length,
-      bytesUsed: raw.length
-    };
-  }
-
-  function normalizeText(value) {
-    return String(value || "").trim().replace(/\s+/g, " ");
-  }
-
-  function normalizePhoneDigits(phone) {
-    return String(phone || "").replace(/\D/g, "");
-  }
-
-  function formatMemberRecord(data) {
-    return {
-      fullName: normalizeText(data.fullName),
-      phone: normalizeText(data.phone),
-      email: normalizeText(data.email).toLowerCase(),
-      address: normalizeText(data.address),
-      locality: normalizeText(data.locality),
-      role: normalizeText(data.role) || "Resident",
-      skills: normalizeText(data.skills),
-      notes: normalizeText(data.notes)
-    };
-  }
-
   function findDuplicateMember(data, excludeId = null) {
     const phoneDigits = normalizePhoneDigits(data.phone);
     const nameKey = normalizeText(data.fullName).toLowerCase();
-    const localityKey = normalizeText(data.locality).toLowerCase();
+    const unitKey = normalizeText(data.unitNumber).toLowerCase();
+    const propertyType = normalizePropertyType(data.propertyType);
 
     return (
       loadMembers().find((member) => {
@@ -165,9 +343,10 @@
         if (phoneDigits && existingDigits && phoneDigits === existingDigits) return true;
         return (
           nameKey &&
-          localityKey &&
+          unitKey &&
+          member.propertyType === propertyType &&
           normalizeText(member.fullName).toLowerCase() === nameKey &&
-          normalizeText(member.locality).toLowerCase() === localityKey
+          normalizeText(member.unitNumber).toLowerCase() === unitKey
         );
       }) || null
     );
@@ -178,7 +357,7 @@
     const now = new Date().toISOString();
     const formatted = formatMemberRecord(data);
     const record = {
-      id: generateId(),
+      id: generateId("mem"),
       ...formatted,
       createdAt: now,
       updatedAt: now
@@ -221,10 +400,615 @@
     return target;
   }
 
+  /* ---------------- Resident Auth & Session ---------------- */
+  function loadAccounts() {
+    return readJsonArray(ACCOUNTS_KEY);
+  }
+
+  function saveAccounts(accounts) {
+    writeJsonArray(ACCOUNTS_KEY, accounts);
+  }
+
+  function getCurrentResident() {
+    if (!isStorageAvailable()) return null;
+    try {
+      const raw = window.localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const session = JSON.parse(raw);
+      if (!session || !session.accountId) return null;
+      const account = loadAccounts().find((a) => a.id === session.accountId);
+      if (!account) return null;
+      const member = account.memberId ? getMemberById(account.memberId) : null;
+      return {
+        accountId: account.id,
+        memberId: account.memberId || null,
+        fullName: member?.fullName || account.fullName,
+        phone: member?.phone || account.phone,
+        email: member?.email || account.email || "",
+        role: member?.role || account.role || "Resident",
+        district: DEFAULT_DISTRICT,
+        community: DEFAULT_COMMUNITY,
+        propertyType: member?.propertyType || account.propertyType || "apartment",
+        unitNumber: member?.unitNumber || account.unitNumber || "",
+        buildingName: member?.buildingName || account.buildingName || "",
+        address: member?.address || account.address || "",
+        coordinatorName: member?.coordinatorName || account.coordinatorName || "",
+        coordinatorPhone: member?.coordinatorPhone || account.coordinatorPhone || "",
+        skills: member?.skills || "",
+        notes: member?.notes || "",
+        loggedInAt: session.loggedInAt || new Date().toISOString()
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function registerResidentAccount(data) {
+    const accounts = loadAccounts();
+    const phoneDigits = normalizePhoneDigits(data.phone);
+    if (!phoneDigits) throw new Error("Phone number is required.");
+    if (accounts.some((a) => normalizePhoneDigits(a.phone) === phoneDigits)) {
+      throw new Error("An account with this phone number already exists. Please log in instead.");
+    }
+
+    const salt = generateId("salt");
+    const passwordHash = hashPassword(data.password, salt);
+
+    // Ensure matching member record exists in Senjerimalai directory (update if already added by coordinator)
+    const existingMember = findDuplicateMember(data);
+    let member;
+    if (existingMember) {
+      member = updateMember(existingMember.id, { ...existingMember, ...data, locality: DEFAULT_COMMUNITY });
+    } else {
+      member = addMember({ ...data, locality: DEFAULT_COMMUNITY });
+    }
+
+    const now = new Date().toISOString();
+    const account = {
+      id: generateId("acc"),
+      memberId: member.id,
+      fullName: member.fullName,
+      phone: member.phone,
+      phoneDigits,
+      email: member.email,
+      role: member.role,
+      district: DEFAULT_DISTRICT,
+      community: DEFAULT_COMMUNITY,
+      propertyType: member.propertyType,
+      unitNumber: member.unitNumber,
+      buildingName: member.buildingName,
+      address: member.address,
+      coordinatorName: member.coordinatorName,
+      coordinatorPhone: member.coordinatorPhone,
+      salt,
+      passwordHash,
+      createdAt: now
+    };
+    accounts.push(account);
+    saveAccounts(accounts);
+
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ accountId: account.id, loggedInAt: now })
+    );
+
+    const typeLabel = member.propertyType === "apartment" ? "Apartment" : "Individual House";
+    pushNotification({
+      title: "Resident Registered",
+      message: `${member.fullName} joined ${DEFAULT_LOCATION_LABEL} (${typeLabel}${member.unitNumber ? ` • ${member.unitNumber}` : ""}).`,
+      type: "registration",
+      audience: member.propertyType
+    });
+
+    return getCurrentResident();
+  }
+
+  function loginResident(phone, password) {
+    const phoneDigits = normalizePhoneDigits(phone);
+    if (!phoneDigits || !password) {
+      throw new Error("Please enter both your phone number and password.");
+    }
+    const account = loadAccounts().find((a) => normalizePhoneDigits(a.phone) === phoneDigits);
+    if (!account) {
+      throw new Error("No resident account found with this phone number. Please register first.");
+    }
+    const candidateHash = hashPassword(password, account.salt);
+    if (candidateHash !== account.passwordHash) {
+      throw new Error("Incorrect password. Please try again.");
+    }
+    window.localStorage.setItem(
+      SESSION_KEY,
+      JSON.stringify({ accountId: account.id, loggedInAt: new Date().toISOString() })
+    );
+    return getCurrentResident();
+  }
+
+  function logoutResident() {
+    if (!isStorageAvailable()) return;
+    window.localStorage.removeItem(SESSION_KEY);
+  }
+
+  /* ---------------- Notifications ---------------- */
+  function loadNotifications() {
+    const items = readJsonArray(NOTIFICATIONS_KEY);
+    return items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  function saveNotifications(list) {
+    writeJsonArray(NOTIFICATIONS_KEY, list.slice(0, 100));
+  }
+
+  function pushNotification({ title, message, type = "info", audience = "all", ticketId = null }) {
+    const list = readJsonArray(NOTIFICATIONS_KEY);
+    const note = {
+      id: generateId("ntf"),
+      title: normalizeText(title) || "Update",
+      message: normalizeText(message),
+      type,
+      audience,
+      ticketId,
+      read: false,
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(note);
+    saveNotifications(list);
+    return note;
+  }
+
+  function markNotificationRead(id) {
+    const list = readJsonArray(NOTIFICATIONS_KEY);
+    const target = list.find((n) => n.id === id);
+    if (!target) return null;
+    target.read = true;
+    saveNotifications(list);
+    return target;
+  }
+
+  function markAllNotificationsRead() {
+    const list = readJsonArray(NOTIFICATIONS_KEY).map((n) => ({ ...n, read: true }));
+    saveNotifications(list);
+    return list;
+  }
+
+  function clearReadNotifications() {
+    const list = readJsonArray(NOTIFICATIONS_KEY).filter((n) => !n.read);
+    saveNotifications(list);
+    return list;
+  }
+
+  function getUnreadNotificationCount() {
+    return readJsonArray(NOTIFICATIONS_KEY).filter((n) => !n.read).length;
+  }
+
+  /* ---------------- Announcements ---------------- */
+  function loadAnnouncements() {
+    if (!isStorageAvailable()) return [];
+    const raw = window.localStorage.getItem(ANNOUNCEMENTS_KEY);
+    if (raw === null) {
+      writeJsonArray(ANNOUNCEMENTS_KEY, DEFAULT_ANNOUNCEMENTS);
+      return [...DEFAULT_ANNOUNCEMENTS].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    }
+    return readJsonArray(ANNOUNCEMENTS_KEY).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  function saveAnnouncements(list) {
+    writeJsonArray(ANNOUNCEMENTS_KEY, list);
+  }
+
+  function addAnnouncement(data) {
+    const list = readJsonArray(ANNOUNCEMENTS_KEY);
+    const item = {
+      id: generateId("ann"),
+      title: normalizeText(data.title),
+      body: normalizeText(data.body),
+      audience: ["all", "apartment", "house"].includes(data.audience) ? data.audience : "all",
+      priority: ["Info", "Important", "Urgent"].includes(data.priority) ? data.priority : "Info",
+      author: normalizeText(data.author) || "Community Coordinator",
+      createdAt: new Date().toISOString()
+    };
+    list.unshift(item);
+    saveAnnouncements(list);
+
+    pushNotification({
+      title: `${item.priority} Announcement`,
+      message: item.title,
+      type: item.priority === "Urgent" ? "urgent" : "announcement",
+      audience: item.audience
+    });
+    return item;
+  }
+
+  function deleteAnnouncement(id) {
+    const list = readJsonArray(ANNOUNCEMENTS_KEY);
+    const target = list.find((a) => a.id === id);
+    if (!target) return null;
+    saveAnnouncements(list.filter((a) => a.id !== id));
+    return target;
+  }
+
+  /* ---------------- Local Service Providers ---------------- */
+  function loadProviders() {
+    if (!isStorageAvailable()) return [];
+    const raw = window.localStorage.getItem(PROVIDERS_KEY);
+    if (raw === null) {
+      writeJsonArray(PROVIDERS_KEY, DEFAULT_PROVIDERS);
+      return [...DEFAULT_PROVIDERS];
+    }
+    return readJsonArray(PROVIDERS_KEY);
+  }
+
+  function saveProviders(list) {
+    writeJsonArray(PROVIDERS_KEY, list);
+  }
+
+  function addProvider(data) {
+    const list = loadProviders();
+    const record = {
+      id: generateId("prov"),
+      name: normalizeText(data.name),
+      category: COMPLAINT_CATEGORIES.includes(data.category) ? data.category : "Maintenance",
+      contactPerson: normalizeText(data.contactPerson),
+      phone: normalizeText(data.phone),
+      availability: normalizeText(data.availability) || "Call for timing",
+      area: normalizeText(data.area) || `${DEFAULT_COMMUNITY}, ${DEFAULT_DISTRICT}`,
+      notes: normalizeText(data.notes),
+      isSample: false
+    };
+    list.unshift(record);
+    saveProviders(list);
+    return record;
+  }
+
+  function updateProvider(id, data) {
+    const list = loadProviders();
+    const index = list.findIndex((p) => p.id === id);
+    if (index === -1) return null;
+    const updated = {
+      ...list[index],
+      name: normalizeText(data.name),
+      category: COMPLAINT_CATEGORIES.includes(data.category) ? data.category : list[index].category,
+      contactPerson: normalizeText(data.contactPerson),
+      phone: normalizeText(data.phone),
+      availability: normalizeText(data.availability) || "Call for timing",
+      area: normalizeText(data.area) || `${DEFAULT_COMMUNITY}, ${DEFAULT_DISTRICT}`,
+      notes: normalizeText(data.notes),
+      isSample: false
+    };
+    list[index] = updated;
+    saveProviders(list);
+    return updated;
+  }
+
+  function deleteProvider(id) {
+    const list = loadProviders();
+    const target = list.find((p) => p.id === id);
+    if (!target) return null;
+    saveProviders(list.filter((p) => p.id !== id));
+    return target;
+  }
+
+  function getProvidersByCategory(category) {
+    const all = loadProviders();
+    if (!category || category === "ALL") return all;
+    return all.filter((p) => p.category === category);
+  }
+
+  /* ---------------- Complaints / Issue Tracking ---------------- */
+  function loadComplaints() {
+    return readJsonArray(COMPLAINTS_KEY).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  function saveComplaints(list) {
+    writeJsonArray(COMPLAINTS_KEY, list);
+  }
+
+  function nextTicketId(existingList) {
+    const maxNum = existingList.reduce((max, item) => {
+      const m = String(item.ticketId || "").match(/(\d+)$/);
+      return m ? Math.max(max, Number(m[1])) : max;
+    }, 0);
+    return `SNJ-${String(maxNum + 1).padStart(3, "0")}`;
+  }
+
+  function addComplaint(data) {
+    const list = readJsonArray(COMPLAINTS_KEY);
+    const now = new Date().toISOString();
+    const propertyType = normalizePropertyType(data.propertyType);
+    const notifyTarget =
+      normalizeText(data.coordinatorName) ||
+      (propertyType === "apartment" ? "Apartment Owner" : "Local Coordinator");
+    const notifyPhone = normalizeText(data.coordinatorPhone);
+
+    const record = {
+      id: generateId("cmp"),
+      ticketId: nextTicketId(list),
+      category: COMPLAINT_CATEGORIES.includes(data.category) ? data.category : "Maintenance",
+      priority: COMPLAINT_PRIORITIES.includes(data.priority) ? data.priority : "Normal",
+      title: normalizeText(data.title),
+      description: normalizeText(data.description),
+      district: DEFAULT_DISTRICT,
+      community: DEFAULT_COMMUNITY,
+      propertyType,
+      unitNumber: normalizeText(data.unitNumber),
+      buildingName: normalizeText(data.buildingName),
+      address: normalizeText(data.address),
+      residentId: data.residentId || null,
+      residentName: normalizeText(data.residentName) || "Resident",
+      residentPhone: normalizeText(data.residentPhone),
+      coordinatorName: notifyTarget,
+      coordinatorPhone: notifyPhone,
+      assignedProviderId: null,
+      assignedProviderName: "",
+      assignedProviderPhone: "",
+      status: "Owner Notified",
+      resolutionNote: "",
+      createdAt: now,
+      updatedAt: now,
+      resolvedAt: null,
+      history: [
+        {
+          status: "Reported",
+          note: `Complaint submitted by ${normalizeText(data.residentName) || "Resident"}.`,
+          at: now
+        },
+        {
+          status: "Owner Notified",
+          note: `Alert sent to ${notifyTarget}${notifyPhone ? ` (${notifyPhone})` : ""}.`,
+          at: now
+        }
+      ]
+    };
+
+    list.unshift(record);
+    saveComplaints(list);
+
+    pushNotification({
+      title: `New ${record.category} Issue (${record.ticketId})`,
+      message: `${record.title} — ${record.coordinatorName} notified for ${propertyType === "apartment" ? "Apartment" : "Individual House"}${record.unitNumber ? ` ${record.unitNumber}` : ""}.`,
+      type: record.priority === "Urgent" ? "urgent" : "complaint",
+      audience: propertyType,
+      ticketId: record.id
+    });
+
+    return record;
+  }
+
+  function getComplaintById(id) {
+    return readJsonArray(COMPLAINTS_KEY).find((c) => c.id === id) || null;
+  }
+
+  function notifyComplaintOwner(id) {
+    const list = readJsonArray(COMPLAINTS_KEY);
+    const target = list.find((c) => c.id === id);
+    if (!target) return null;
+    const now = new Date().toISOString();
+    target.updatedAt = now;
+    if (target.status === "Reported") target.status = "Owner Notified";
+    target.history = Array.isArray(target.history) ? target.history : [];
+    target.history.push({
+      status: "Owner Notified",
+      note: `Follow-up reminder sent to ${target.coordinatorName}${target.coordinatorPhone ? ` (${target.coordinatorPhone})` : ""}.`,
+      at: now
+    });
+    saveComplaints(list);
+
+    pushNotification({
+      title: `Owner/Coordinator Notified (${target.ticketId})`,
+      message: `Reminder sent to ${target.coordinatorName} for "${target.title}".`,
+      type: "complaint",
+      audience: target.propertyType,
+      ticketId: target.id
+    });
+    return target;
+  }
+
+  function assignComplaintProvider(id, providerId) {
+    const list = readJsonArray(COMPLAINTS_KEY);
+    const target = list.find((c) => c.id === id);
+    if (!target) return null;
+    const provider = loadProviders().find((p) => p.id === providerId);
+    if (!provider) return null;
+
+    const now = new Date().toISOString();
+    target.assignedProviderId = provider.id;
+    target.assignedProviderName = provider.name;
+    target.assignedProviderPhone = provider.phone;
+    if (["Reported", "Owner Notified"].includes(target.status)) {
+      target.status = "Provider Contacted";
+    }
+    target.updatedAt = now;
+    target.history = Array.isArray(target.history) ? target.history : [];
+    target.history.push({
+      status: "Provider Contacted",
+      note: `Owner/coordinator assigned ${provider.name} (${provider.phone}).`,
+      at: now
+    });
+    saveComplaints(list);
+
+    pushNotification({
+      title: `Service Provider Contacted (${target.ticketId})`,
+      message: `${provider.name} (${provider.phone}) assigned to "${target.title}".`,
+      type: "complaint",
+      audience: target.propertyType,
+      ticketId: target.id
+    });
+    return target;
+  }
+
+  function updateComplaintStatus(id, newStatus, note = "") {
+    if (!COMPLAINT_STATUSES.includes(newStatus)) return null;
+    const list = readJsonArray(COMPLAINTS_KEY);
+    const target = list.find((c) => c.id === id);
+    if (!target) return null;
+
+    const now = new Date().toISOString();
+    target.status = newStatus;
+    target.updatedAt = now;
+    const cleanNote = normalizeText(note);
+    if (newStatus === "Resolved") {
+      target.resolvedAt = now;
+      if (cleanNote) target.resolutionNote = cleanNote;
+    }
+    target.history = Array.isArray(target.history) ? target.history : [];
+    target.history.push({
+      status: newStatus,
+      note: cleanNote || `Status updated to ${newStatus}.`,
+      at: now
+    });
+    saveComplaints(list);
+
+    pushNotification({
+      title: `Issue ${newStatus} (${target.ticketId})`,
+      message: `"${target.title}" is now ${newStatus}${cleanNote ? `: ${cleanNote}` : "."}`,
+      type: newStatus === "Resolved" ? "resolved" : "complaint",
+      audience: target.propertyType,
+      ticketId: target.id
+    });
+    return target;
+  }
+
+  function deleteComplaint(id) {
+    const list = readJsonArray(COMPLAINTS_KEY);
+    const target = list.find((c) => c.id === id);
+    if (!target) return null;
+    saveComplaints(list.filter((c) => c.id !== id));
+    return target;
+  }
+
+  /* ---------------- Export / Import Full Community Backup ---------------- */
+  function exportMembersJson() {
+    return JSON.stringify(
+      {
+        app: "Connecta – Local Community (Senjerimalai, Coimbatore)",
+        version: 2,
+        location: { district: DEFAULT_DISTRICT, community: DEFAULT_COMMUNITY },
+        exportedAt: new Date().toISOString(),
+        members: loadMembers(),
+        complaints: loadComplaints(),
+        providers: loadProviders(),
+        announcements: loadAnnouncements(),
+        notifications: loadNotifications()
+      },
+      null,
+      2
+    );
+  }
+
+  function importMembersJson(rawJson) {
+    if (typeof rawJson !== "string" || rawJson.length > 2 * 1024 * 1024) {
+      throw new Error("Backup file is too large (maximum 2 MB).");
+    }
+    const parsed = JSON.parse(rawJson);
+    const incomingList = Array.isArray(parsed)
+      ? parsed
+      : Array.isArray(parsed?.members)
+        ? parsed.members
+        : null;
+    if (!incomingList) {
+      throw new Error("Invalid backup file format. Expected a Connecta JSON export.");
+    }
+    if (incomingList.length > 5000) {
+      throw new Error("Backup contains too many records (maximum 5,000 per import).");
+    }
+
+    const existing = loadMembers();
+    const seenPhones = new Set(existing.map((m) => normalizePhoneDigits(m.phone)));
+    let added = 0;
+
+    incomingList.forEach((rawItem) => {
+      const clean = sanitizeRecordShape(rawItem);
+      if (!clean) return;
+      const digits = normalizePhoneDigits(clean.phone);
+      if (digits && seenPhones.has(digits)) return;
+      existing.push(clean);
+      if (digits) seenPhones.add(digits);
+      added += 1;
+    });
+    saveMembers(existing);
+
+    // Optional v2 sections
+    if (!Array.isArray(parsed) && parsed) {
+      if (Array.isArray(parsed.complaints)) {
+        const curC = readJsonArray(COMPLAINTS_KEY);
+        const ids = new Set(curC.map((c) => c.id));
+        parsed.complaints.forEach((c) => {
+          if (c && c.id && !ids.has(c.id)) curC.push(c);
+        });
+        saveComplaints(curC);
+      }
+      if (Array.isArray(parsed.providers)) {
+        const curP = loadProviders();
+        const ids = new Set(curP.map((p) => p.id));
+        parsed.providers.forEach((p) => {
+          if (p && p.id && !ids.has(p.id)) curP.push(p);
+        });
+        saveProviders(curP);
+      }
+      if (Array.isArray(parsed.announcements)) {
+        const curA = loadAnnouncements();
+        const ids = new Set(curA.map((a) => a.id));
+        parsed.announcements.forEach((a) => {
+          if (a && a.id && !ids.has(a.id)) curA.push(a);
+        });
+        saveAnnouncements(curA);
+      }
+      if (Array.isArray(parsed.notifications)) {
+        const curN = readJsonArray(NOTIFICATIONS_KEY);
+        const ids = new Set(curN.map((n) => n.id));
+        parsed.notifications.forEach((n) => {
+          if (n && n.id && !ids.has(n.id)) curN.push(n);
+        });
+        saveNotifications(curN);
+      }
+    }
+
+    return { added, total: existing.length };
+  }
+
+  function getStorageInfo() {
+    const available = isStorageAvailable();
+    if (!available) {
+      return { available: false, recordCount: 0, complaintCount: 0, bytesUsed: 0 };
+    }
+    const members = loadMembers();
+    const complaints = loadComplaints();
+    const keys = [
+      STORAGE_KEY,
+      ACCOUNTS_KEY,
+      COMPLAINTS_KEY,
+      PROVIDERS_KEY,
+      ANNOUNCEMENTS_KEY,
+      NOTIFICATIONS_KEY
+    ];
+    const bytesUsed = keys.reduce((sum, k) => sum + (window.localStorage.getItem(k) || "").length, 0);
+    return {
+      available: true,
+      recordCount: members.length,
+      complaintCount: complaints.length,
+      bytesUsed
+    };
+  }
+
   window.ConnectaStore = {
+    DEFAULT_DISTRICT,
+    DEFAULT_COMMUNITY,
+    DEFAULT_LOCATION_LABEL,
+    COMPLAINT_CATEGORIES,
+    COMPLAINT_PRIORITIES,
+    COMPLAINT_STATUSES,
+    EMERGENCY_NUMBERS,
     STORAGE_KEY,
     BACKUP_KEY,
+    ACCOUNTS_KEY,
+    SESSION_KEY,
+    COMPLAINTS_KEY,
+    PROVIDERS_KEY,
+    ANNOUNCEMENTS_KEY,
+    NOTIFICATIONS_KEY,
     isStorageAvailable,
+    normalizePhoneDigits,
+    normalizePropertyType,
+    // Members
     loadMembers,
     saveMembers,
     addMember,
@@ -233,6 +1017,42 @@
     deleteMember,
     findDuplicateMember,
     formatMemberRecord,
+    // Auth
+    hashPassword,
+    loadAccounts,
+    getCurrentResident,
+    registerResidentAccount,
+    loginResident,
+    logoutResident,
+    // Complaints
+    loadComplaints,
+    saveComplaints,
+    addComplaint,
+    getComplaintById,
+    notifyComplaintOwner,
+    assignComplaintProvider,
+    updateComplaintStatus,
+    deleteComplaint,
+    // Providers
+    loadProviders,
+    saveProviders,
+    addProvider,
+    updateProvider,
+    deleteProvider,
+    getProvidersByCategory,
+    // Announcements & Notifications
+    loadAnnouncements,
+    saveAnnouncements,
+    addAnnouncement,
+    deleteAnnouncement,
+    loadNotifications,
+    saveNotifications,
+    pushNotification,
+    markNotificationRead,
+    markAllNotificationsRead,
+    clearReadNotifications,
+    getUnreadNotificationCount,
+    // Backup
     exportMembersJson,
     importMembersJson,
     getStorageInfo
