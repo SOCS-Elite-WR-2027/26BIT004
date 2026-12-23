@@ -10,6 +10,12 @@
   const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
   const directoryCountPill = document.getElementById("directoryCountPill");
   const directoryEmpty = document.getElementById("directoryEmpty");
+  const directoryNoResults = document.getElementById("directoryNoResults");
+  const noResultsMessage = document.getElementById("noResultsMessage");
+  const searchInput = document.getElementById("searchInput");
+  const roleFilter = document.getElementById("roleFilter");
+  const btnClearSearch = document.getElementById("btnClearSearch");
+  const btnResetFilters = document.getElementById("btnResetFilters");
   const directoryCards = document.getElementById("directoryCards");
   const directoryTableWrap = document.getElementById("directoryTableWrap");
   const directoryTableBody = document.getElementById("directoryTableBody");
@@ -75,22 +81,51 @@
     window.setTimeout(() => toast.remove(), 3500);
   }
 
-  function updateCounts() {
+  function updateCounts(filteredCount = null, totalCount = null) {
     if (!window.ConnectaStore) return;
-    const total = window.ConnectaStore.loadMembers().length;
+    const total = totalCount ?? window.ConnectaStore.loadMembers().length;
     if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(total);
     if (directoryCountPill) {
-      directoryCountPill.textContent = `${total} ${total === 1 ? "member" : "members"}`;
+      if (filteredCount !== null && filteredCount !== total) {
+        directoryCountPill.textContent = `${filteredCount} of ${total} ${total === 1 ? "member" : "members"}`;
+      } else {
+        directoryCountPill.textContent = `${total} ${total === 1 ? "member" : "members"}`;
+      }
     }
+  }
+
+  function getFilteredMembers(members) {
+    const query = (searchInput?.value || "").trim().toLowerCase();
+    const role = roleFilter?.value || "ALL";
+
+    return members.filter((m) => {
+      if (role !== "ALL" && (m.role || "Resident") !== role) return false;
+      if (!query) return true;
+      const haystack = [
+        m.fullName,
+        m.phone,
+        m.email,
+        m.address,
+        m.locality,
+        m.role,
+        m.skills,
+        m.notes
+      ]
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(query);
+    });
   }
 
   function renderDirectory() {
     if (!window.ConnectaStore || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
-    const members = window.ConnectaStore.loadMembers();
-    updateCounts();
+    const allMembers = window.ConnectaStore.loadMembers();
+    const members = getFilteredMembers(allMembers);
+    updateCounts(members.length, allMembers.length);
 
-    if (members.length === 0) {
+    if (allMembers.length === 0) {
       directoryEmpty.hidden = false;
+      if (directoryNoResults) directoryNoResults.hidden = true;
       directoryCards.hidden = true;
       directoryTableWrap.hidden = true;
       directoryCards.innerHTML = "";
@@ -99,6 +134,25 @@
     }
 
     directoryEmpty.hidden = true;
+
+    if (members.length === 0) {
+      if (directoryNoResults) {
+        directoryNoResults.hidden = false;
+        const q = (searchInput?.value || "").trim();
+        if (noResultsMessage) {
+          noResultsMessage.textContent = q
+            ? `No community members matched "${q}". Try a different keyword or reset the filter.`
+            : "No community members match the selected role filter.";
+        }
+      }
+      directoryCards.hidden = true;
+      directoryTableWrap.hidden = true;
+      directoryCards.innerHTML = "";
+      directoryTableBody.innerHTML = "";
+      return;
+    }
+
+    if (directoryNoResults) directoryNoResults.hidden = true;
     const showCards = directoryLayout === "cards";
     directoryCards.hidden = !showCards;
     directoryTableWrap.hidden = showCards;
@@ -151,6 +205,20 @@
         `
       )
       .join("");
+  }
+
+  function bindSearch() {
+    const reset = () => {
+      if (searchInput) searchInput.value = "";
+      if (roleFilter) roleFilter.value = "ALL";
+      renderDirectory();
+      if (searchInput) searchInput.focus();
+    };
+
+    if (searchInput) searchInput.addEventListener("input", renderDirectory);
+    if (roleFilter) roleFilter.addEventListener("change", renderDirectory);
+    if (btnClearSearch) btnClearSearch.addEventListener("click", reset);
+    if (btnResetFilters) btnResetFilters.addEventListener("click", reset);
   }
 
   function bindDirectoryToggle() {
@@ -450,6 +518,7 @@
     bindNavigation();
     bindRegistrationForm();
     bindDirectoryToggle();
+    bindSearch();
     bindEditWorkflow();
     bindDeleteWorkflow();
     renderDirectory();

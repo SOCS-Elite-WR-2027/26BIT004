@@ -193,10 +193,41 @@
           </div>
         </div>
 
+        <div class="card search-toolbar">
+          <div class="search-field">
+            <label for="searchInput" class="sr-only">Search community members</label>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search by name, phone, locality, address, role, or skill..."
+              autocomplete="off"
+            >
+          </div>
+          <div class="filter-field">
+            <label for="roleFilter" class="sr-only">Filter by role</label>
+            <select id="roleFilter">
+              <option value="ALL">All Roles</option>
+              <option value="Resident">Resident</option>
+              <option value="Volunteer">Volunteer</option>
+              <option value="Community Lead">Community Lead</option>
+              <option value="Emergency Contact">Emergency Contact</option>
+              <option value="Local Business">Local Business</option>
+              <option value="Senior Citizen">Senior Citizen</option>
+            </select>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnClearSearch">Clear</button>
+        </div>
+
         <div id="directoryEmpty" class="card empty-state">
           <h3>No community members yet</h3>
           <p>Register your first neighbor to start building the local community directory.</p>
           <button type="button" class="btn btn-primary btn-sm" data-nav="register">Register First Member</button>
+        </div>
+
+        <div id="directoryNoResults" class="card empty-state" hidden>
+          <h3>No matching members found</h3>
+          <p id="noResultsMessage">Try a different keyword or clear your search filter.</p>
+          <button type="button" class="btn btn-secondary btn-sm" id="btnResetFilters">Reset Search &amp; Filter</button>
         </div>
 
         <div id="directoryCards" class="directory-grid" hidden></div>
