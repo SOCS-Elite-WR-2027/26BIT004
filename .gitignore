@@ -1,0 +1,23 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Dependencies & Build Artifacts
+node_modules/
+android/app/build/
+android/.gradle/
+android/local.properties
+build/
+dist/
+
+# Secrets & Keystores (never commit signing credentials)
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Logs
+*.log
