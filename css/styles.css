@@ -559,6 +559,21 @@ textarea:focus-visible {
   border-top: 4px solid var(--brand-violet);
 }
 
+.member-card.is-new,
+.directory-table tbody tr.is-new {
+  animation: highlightNew 1.8s ease;
+}
+
+@keyframes highlightNew {
+  0% {
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.45);
+    background: var(--success-bg);
+  }
+  100% {
+    box-shadow: var(--shadow-sm);
+  }
+}
+
 .member-card-head {
   display: flex;
   align-items: center;

@@ -17,6 +17,7 @@
   const btnViewTable = document.getElementById("btnViewTable");
 
   let directoryLayout = "cards";
+  let lastAddedId = null;
 
   function escapeHtml(value) {
     return String(value ?? "")
@@ -95,7 +96,7 @@
     directoryCards.innerHTML = members
       .map(
         (m) => `
-          <article class="card member-card" data-id="${escapeHtml(m.id)}">
+          <article class="card member-card${m.id === lastAddedId ? " is-new" : ""}" data-id="${escapeHtml(m.id)}">
             <div class="member-card-head">
               <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
               <div>
@@ -119,7 +120,7 @@
     directoryTableBody.innerHTML = members
       .map(
         (m) => `
-          <tr data-id="${escapeHtml(m.id)}">
+          <tr class="${m.id === lastAddedId ? "is-new" : ""}" data-id="${escapeHtml(m.id)}">
             <td><strong>${escapeHtml(m.fullName)}</strong></td>
             <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
             <td>${escapeHtml(m.phone)}</td>
@@ -211,10 +212,28 @@
         return;
       }
 
+      const submitMode = event.submitter?.dataset.submitMode || "view";
       const saved = window.ConnectaStore.addMember(values);
+      lastAddedId = saved.id;
       registerForm.reset();
       renderDirectory();
-      showToast(`${saved.fullName} has been registered in Connecta!`, "success");
+      showToast(`${saved.fullName} has been added to Connecta!`, "success");
+
+      if (submitMode === "view") {
+        setActiveView("directory");
+        if (window.location.hash !== "#directory") {
+          window.history.replaceState(null, "", "#directory");
+        }
+      } else {
+        const firstInput = registerForm.querySelector("#regFullName");
+        if (firstInput) firstInput.focus();
+      }
+
+      window.setTimeout(() => {
+        if (lastAddedId === saved.id) {
+          lastAddedId = null;
+        }
+      }, 2200);
     });
 
     registerForm.addEventListener("reset", () => {
