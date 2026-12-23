@@ -178,13 +178,42 @@
         <div class="section-head">
           <div>
             <h2 id="directoryHeading">Community Directory</h2>
-            <p class="section-subtitle">Browse, search, update, and manage registered community members.</p>
+            <p class="section-subtitle">
+              Browse all registered community members.
+              <span class="count-pill" id="directoryCountPill">0 members</span>
+            </p>
+          </div>
+          <div class="head-actions">
+            <div class="view-toggle" role="group" aria-label="Directory layout">
+              <button type="button" class="toggle-btn is-active" id="btnViewCards" data-layout="cards">Cards</button>
+              <button type="button" class="toggle-btn" id="btnViewTable" data-layout="table">Table</button>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-nav="register">+ Add Member</button>
           </div>
         </div>
-        <div class="card">
-          <p class="placeholder-note">
-            The interactive community directory cards, search, edit, and delete features will be added in Steps 4–8.
-          </p>
+
+        <div id="directoryEmpty" class="card empty-state">
+          <h3>No community members yet</h3>
+          <p>Register your first neighbor to start building the local community directory.</p>
+          <button type="button" class="btn btn-primary btn-sm" data-nav="register">Register First Member</button>
+        </div>
+
+        <div id="directoryCards" class="directory-grid" hidden></div>
+
+        <div id="directoryTableWrap" class="card table-wrap" hidden>
+          <table class="directory-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Role</th>
+                <th>Phone</th>
+                <th>Email</th>
+                <th>Address &amp; Locality</th>
+                <th>Skills</th>
+              </tr>
+            </thead>
+            <tbody id="directoryTableBody"></tbody>
+          </table>
         </div>
       </section>
 

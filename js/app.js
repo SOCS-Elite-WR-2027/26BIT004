@@ -8,6 +8,31 @@
   const toastRegion = document.getElementById("toastRegion");
   const registerForm = document.getElementById("registerForm");
   const dashTotalPlaceholder = document.getElementById("dashTotalPlaceholder");
+  const directoryCountPill = document.getElementById("directoryCountPill");
+  const directoryEmpty = document.getElementById("directoryEmpty");
+  const directoryCards = document.getElementById("directoryCards");
+  const directoryTableWrap = document.getElementById("directoryTableWrap");
+  const directoryTableBody = document.getElementById("directoryTableBody");
+  const btnViewCards = document.getElementById("btnViewCards");
+  const btnViewTable = document.getElementById("btnViewTable");
+
+  let directoryLayout = "cards";
+
+  function escapeHtml(value) {
+    return String(value ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function getInitials(name) {
+    const parts = String(name || "").trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return "C";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
 
   function setActiveView(viewName) {
     const targetId = `view-${viewName}`;
@@ -40,9 +65,83 @@
   }
 
   function updateCounts() {
-    if (!dashTotalPlaceholder || !window.ConnectaStore) return;
+    if (!window.ConnectaStore) return;
     const total = window.ConnectaStore.loadMembers().length;
-    dashTotalPlaceholder.textContent = String(total);
+    if (dashTotalPlaceholder) dashTotalPlaceholder.textContent = String(total);
+    if (directoryCountPill) {
+      directoryCountPill.textContent = `${total} ${total === 1 ? "member" : "members"}`;
+    }
+  }
+
+  function renderDirectory() {
+    if (!window.ConnectaStore || !directoryCards || !directoryTableBody || !directoryEmpty || !directoryTableWrap) return;
+    const members = window.ConnectaStore.loadMembers();
+    updateCounts();
+
+    if (members.length === 0) {
+      directoryEmpty.hidden = false;
+      directoryCards.hidden = true;
+      directoryTableWrap.hidden = true;
+      directoryCards.innerHTML = "";
+      directoryTableBody.innerHTML = "";
+      return;
+    }
+
+    directoryEmpty.hidden = true;
+    const showCards = directoryLayout === "cards";
+    directoryCards.hidden = !showCards;
+    directoryTableWrap.hidden = showCards;
+
+    directoryCards.innerHTML = members
+      .map(
+        (m) => `
+          <article class="card member-card" data-id="${escapeHtml(m.id)}">
+            <div class="member-card-head">
+              <div class="avatar" aria-hidden="true">${escapeHtml(getInitials(m.fullName))}</div>
+              <div>
+                <h3 class="member-name">${escapeHtml(m.fullName)}</h3>
+                <span class="role-badge">${escapeHtml(m.role || "Resident")}</span>
+              </div>
+            </div>
+            <dl class="member-details">
+              <div><dt>Phone</dt><dd>${escapeHtml(m.phone)}</dd></div>
+              ${m.email ? `<div><dt>Email</dt><dd>${escapeHtml(m.email)}</dd></div>` : ""}
+              <div><dt>Address</dt><dd>${escapeHtml(m.address)}</dd></div>
+              <div><dt>Locality</dt><dd>${escapeHtml(m.locality)}</dd></div>
+              ${m.skills ? `<div><dt>Skills</dt><dd>${escapeHtml(m.skills)}</dd></div>` : ""}
+              ${m.notes ? `<div><dt>Notes</dt><dd>${escapeHtml(m.notes)}</dd></div>` : ""}
+            </dl>
+          </article>
+        `
+      )
+      .join("");
+
+    directoryTableBody.innerHTML = members
+      .map(
+        (m) => `
+          <tr data-id="${escapeHtml(m.id)}">
+            <td><strong>${escapeHtml(m.fullName)}</strong></td>
+            <td><span class="role-badge">${escapeHtml(m.role || "Resident")}</span></td>
+            <td>${escapeHtml(m.phone)}</td>
+            <td>${escapeHtml(m.email || "—")}</td>
+            <td>${escapeHtml(m.address)}, ${escapeHtml(m.locality)}</td>
+            <td>${escapeHtml(m.skills || "—")}</td>
+          </tr>
+        `
+      )
+      .join("");
+  }
+
+  function bindDirectoryToggle() {
+    [btnViewCards, btnViewTable].forEach((btn) => {
+      if (!btn) return;
+      btn.addEventListener("click", () => {
+        directoryLayout = btn.dataset.layout === "table" ? "table" : "cards";
+        if (btnViewCards) btnViewCards.classList.toggle("is-active", directoryLayout === "cards");
+        if (btnViewTable) btnViewTable.classList.toggle("is-active", directoryLayout === "table");
+        renderDirectory();
+      });
+    });
   }
 
   function validateMemberInput(values) {
@@ -114,7 +213,7 @@
 
       const saved = window.ConnectaStore.addMember(values);
       registerForm.reset();
-      updateCounts();
+      renderDirectory();
       showToast(`${saved.fullName} has been registered in Connecta!`, "success");
     });
 
@@ -151,11 +250,12 @@
     }
   }
 
-  window.ConnectaUI = { setActiveView, showToast, updateCounts, validateMemberInput };
+  window.ConnectaUI = { setActiveView, showToast, updateCounts, renderDirectory, validateMemberInput };
 
   document.addEventListener("DOMContentLoaded", () => {
     bindNavigation();
     bindRegistrationForm();
-    updateCounts();
+    bindDirectoryToggle();
+    renderDirectory();
   });
 })();
